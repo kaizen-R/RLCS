@@ -5,7 +5,6 @@ S3method(plot,rlcs)
 S3method(print,rlcs)
 
 export(rlcs_train_sl)
-export(rlcs_train_sl_ucs_s)
 export(rlcs_train_sl_horizontal_split)
 export(rlcs_train_sl_parallel_search_space)
 export(rlcs_predict_sl)
@@ -22,8 +21,9 @@ export(rlcs_mux6)
 export(rlcs_mux11)
 export(rlcs_not_bit_4_10)
 
-export(rlcs_rosetta_decode_rule)
 export(rlcs_rosetta_stone)
+export(rlcs_rosetta_stone_recode)
+export(rlcs_rosetta_decode_rule)
 
 export(RLCS_hyperparameters)
 importFrom("methods", "new")

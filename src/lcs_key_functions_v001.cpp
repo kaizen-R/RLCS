@@ -1,5 +1,84 @@
 #include <Rcpp.h>
+#include <Rcpp.h>
+#include <cstdint>
+#include <algorithm>
+
+// #include <RcppEigen.h>
+// #include <Eigen/Dense>
+// // [[Rcpp::depends(RcppEigen)]]
+
 using namespace Rcpp;
+
+// using Eigen::Map;
+// using Eigen::MatrixXd;
+// using Eigen::VectorXd;
+//
+// // [[Rcpp::export]]
+// Eigen::VectorXi match_mat_eigen_zc(
+//   const Eigen::Map<Eigen::MatrixXi> A,
+//   const Eigen::Map<Eigen::MatrixXi> B,  // n x p
+//   const Eigen::Map<Eigen::VectorXi> v,   // length p
+//   const IntegerVector& test // length n
+// ) {
+//   const Eigen::VectorXi y = A* v;
+//   const Eigen::VectorXi z = B * v + y;
+//   // int32_t* res = reinterpret_cast<int32_t*>(z.data()) ;
+//
+//   // return (res == test);
+//   return (z);
+// }
+
+
+// [[Rcpp::export("match_mat_uint_zc")]]
+LogicalVector match_mat_uint_zc(
+    const IntegerMatrix& A,  // n x p
+    const IntegerMatrix& B,  // n x p
+    const IntegerVector& v,   // length p
+    const IntegerVector& test // length n
+) {
+  const R_xlen_t n = A.nrow();
+  const R_xlen_t p = A.ncol();
+  //
+  // if (v.size() != p) {
+  //   Rcpp::stop("Number of matrix columns must equal vector length.");
+  // }
+
+  // Zero-copy views of R-owned memory
+  const int32_t* a = A.begin();
+  const int32_t* b = B.begin();
+
+  const int32_t* x = v.begin();
+  // const IntegerVector test2 = test;
+
+  // Allocate output once; no initialization pass
+  IntegerVector y = no_init(n);
+  int32_t* out = y.begin();
+  std::fill(out, out + n, 0);
+
+
+  // Column-major traversal: each column of A is contiguous
+  for (R_xlen_t j = 0; j < p; ++j) {
+    const uint32_t xj = static_cast<uint32_t>(1-x[j]);
+    const int32_t* col = a + j * n;
+
+    for (R_xlen_t i = 0; i < n; ++i) {
+      const uint32_t aij = static_cast<uint32_t>(col[i]);
+      out[i] += static_cast<int32_t>(aij * xj);
+    }
+  }
+
+  // Column-major traversal: each column of B is contiguous
+  for (R_xlen_t j = 0; j < p; ++j) {
+    const uint32_t xj = static_cast<uint32_t>(x[j]);
+    const int32_t* col = b + j * n;
+
+    for (R_xlen_t i = 0; i < n; ++i) {
+      const uint32_t bij = static_cast<uint32_t>(col[i]);
+      out[i] += static_cast<int32_t>(bij * xj);
+    }
+  }
+  return (y == test);
+}
 
 // bool element_matches(const List& element, const NumericVector& ti_cond) {
 //   List temp_conds = element("condition_list");

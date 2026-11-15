@@ -11,6 +11,18 @@ several performance testing setups (profvis, microbenchmark), tests for NLP
 applications (data encoding is not easy, as mentioned above), and an example RL setup 
 with RLCS to optimise the RLCS hyperparameters themselves (!).
 
+## v0.2.5
+
+For more serious evaluation, and not included in the library/demos, I did implement 
+train/validation/test approaches for 5-fold stratified CV. However one important issue that also
+warranted attention was the data leakage in which I used to incur with the rosetta stone.
+A new rosetta stone function is introduced in this version to allow for re-use of train environment's
+encoding for validation/test environments, ensuring that the generalization capabilities of the generated
+RLCS model is not due to data leakage, which it was in some occasions before.
+Also in testing is a C++ optimized version of my matching approach, however currently it's only faster
+outside of a package, as per my performance (speed) tests. Curious...
+
+
 ## v0.2.4
 
 Work in progress.

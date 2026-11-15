@@ -539,19 +539,17 @@ rlcs_simplify_pop <- function(rlcs_obj, train_df) {
 #' @examples
 #' ## Generate a demo dataset
 #' demo_env1 <- rlcs_demo_secret1()
-#' perfect_rules <- data.frame(rules = c("###0#", "###1#"),
-#                             classes=c("1", "0"))
-#' rlcs_model1 <- rlcs_train_sl(demo_env1,
-#'  perfect_pop = perfect_rules, keep_min_experience = TRUE)
+#' perfect_rules <- data.frame(rules = c("###0#", "###1#"), classes=c("1", "0"))
+#' rlcs_model1 <- rlcs_train_sl(demo_env1, perfect_pop = perfect_rules)
 #' rlcs_visualize_tracker(rlcs_model1)
 #'
 rlcs_visualize_tracker <- function(rlcs_model) {
   par(mfrow = c(1,2))
   if(requireNamespace("plyr", quietly=T)) {
-  quality_tracker <- plyr::rbind.fill(lapply(rlcs_model$quality_tracker, \(x)
-                            data.frame(iteration = x$iteration,
-                                       accurate_rules = x$accurate_rules,
-                                       perfect_rules = x$perfect_rules)))
+    quality_tracker <- plyr::rbind.fill(lapply(rlcs_model$quality_tracker, \(x)
+                                               data.frame(iteration = x$iteration,
+                                                          accurate_rules = x$accurate_rules,
+                                                          perfect_rules = x$perfect_rules)))
   } else {
     quality_tracker <- NULL
     quality_tracker <- data.frame(iteration = rlcs_model$quality_tracker[[1]]$iteration,
@@ -632,11 +630,11 @@ rlcs_visualize_tracker <- function(rlcs_model) {
   #   print(env$lcs$accuracies[env$lcs$numerosities > 0])
   #   browser()
   # }
+
+  # browser()
   match_set <- .get_match_set_mat_env3(t_instance_vec, env)
   # print("Match set")
   # print(match_set)
-
-
 
   if(is.null(match_set) || length(match_set) == 0) { ## COVERING needed
     ## DOUBLE CHECK
@@ -1128,7 +1126,7 @@ rlcs_train_sl <- function(train_env_df,
   NULL
 }
 
-rlcs_train_sl_ucs_s <- function(train_env_df,
+.rlcs_train_sl_ucs_s <- function(train_env_df,
                           run_params = RLCS_hyperparameters(),
                           pre_trained_lcs = NULL,
                           use_gpu = F,

@@ -53,7 +53,10 @@ iris_hyperparameters <- RLCS_hyperparameters(
 
 ## Doubling process with intermediate cleanup
 t_start <- Sys.time()
-
+# profvis::profvis(
+#   rlcs_train_sl(train_environment,
+#                 iris_hyperparameters)
+# )
 ## This here is the training. That's all there is to it!
 iris_classifier <- rlcs_train_sl(train_environment,
                               iris_hyperparameters)

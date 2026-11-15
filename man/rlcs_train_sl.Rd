@@ -10,7 +10,8 @@ rlcs_train_sl(
   pre_trained_lcs = NULL,
   use_gpu = F,
   perfect_pop = NULL,
-  keep_min_experience = FALSE
+  keep_min_experience = FALSE,
+  ucs_deletion = FALSE
 )
 }
 \arguments{
@@ -25,9 +26,11 @@ such as: "00110101". This is a requirement for the current RLCS implementation.}
 \item{use_gpu}{Defaults to FALSE. OPTIONAL. ONLY USED if torch is available. Defaults to CUDA if found.
 Otherwise goes back to CPU (and is slower than not enabling the GPU option in the first place).}
 
-\item{perfect_pop}{If set, uses a "best rule set" to help visualize progress of the training}
+\item{perfect_pop}{Data frame of rules conditions and classes. If set, uses a "best rule set" to help visualize progress of the training}
 
 \item{keep_min_experience}{If set, subsumption does not delete rules that haven't had time to learn enough.}
+
+\item{ucs_deletion}{If set, use UCS deletion for niches rebalancing every ten iterations.}
 }
 \value{
 An \R \code{RLCS Model} containing the proposed model, made of several classifiers.

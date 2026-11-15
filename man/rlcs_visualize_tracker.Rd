@@ -18,9 +18,8 @@ For known problems, visualize the model progress towards best ruleset.
 \examples{
 ## Generate a demo dataset
 demo_env1 <- rlcs_demo_secret1()
-perfect_rules <- c("###0#", "###1#")
-rlcs_model1 <- rlcs_train_sl(demo_env1,
- perfect_pop = perfect_rules, keep_min_experience = TRUE)
+perfect_rules <- data.frame(rules = c("###0#", "###1#"), classes=c("1", "0"))
+rlcs_model1 <- rlcs_train_sl(demo_env1, perfect_pop = perfect_rules)
 rlcs_visualize_tracker(rlcs_model1)
 
 }

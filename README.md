@@ -36,6 +36,14 @@ plot(rlcs_model1)
 To facilitate explanations, I preferred to include a few key examples.
 Have a look here: https://github.com/kaizen-R/RLCS/tree/main/demos
 
+# Known Issues
+
+The data encoding of input datasets accepts numerical and categorical (factor) values only.
+Encoding of input data might loose information, for any variable that has more than 64 unique values.
+
+Moreover, for factors, RLCS will not be able to encode more than 63 unique values.
+This is (currently) a known and thus far accepted limitation of the data encoding functions.
+
 # RECOMMENDED: Further information
 
 A "short" presentation (meant for a 15' intro to data scientists) is included here:

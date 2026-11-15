@@ -30,12 +30,11 @@ plot(rlcs_model1)
 ## Better visualization of evolution process towards perfect ruleset
 perfect_rules <- data.frame(rules = c("###0#", "###1#"),
                             classes=c("1", "0"))
-for(i in 1:10) {
-  rlcs_model1 <- rlcs_train_sl(demo_env1, demo_params
-                               , perfect_pop = perfect_rules
-                               )
-  rlcs_visualize_tracker(rlcs_model1)
-}
+rlcs_model1 <- rlcs_train_sl(demo_env1, demo_params
+                             , perfect_pop = perfect_rules
+)
+rlcs_visualize_tracker(rlcs_model1)
+
 print(rlcs_model1)
 plot(rlcs_model1)
 
@@ -112,15 +111,20 @@ plot(rlcs_model2)
 ## Another SLOWER example, and as always, non-deterministic:
 demo_params <- RLCS_hyperparameters(
   wildcard_prob = 0.5,
-  n_epochs = 300,
-  deletion_trigger = 20,
-  deletion_threshold = 0.95)
+  n_epochs = 400,
+  deletion_trigger = 100,
+  deletion_threshold = 0.85)
 
 demo_env3 <- rlcs_mux6()
 
 rlcs_model3 <- rlcs_train_sl(demo_env3, demo_params)
 print(rlcs_model3)
 plot(rlcs_model3)
+
+## new in version 0.1.8, working on a function to simplify populations.
+cleaner_rlcs_model3 <- rlcs_simplify_pop(rlcs_model3, demo_env3)
+print(cleaner_rlcs_model3)
+plot(cleaner_rlcs_model3)
 
 ## New v0.2.4 visual:
 mux_6_perfect <- data.frame(rules = c("000###", "001###",
@@ -138,10 +142,7 @@ for(i in 1:10) {
 }
 
 
-## new in version 0.1.8, working on a function to simplify populations.
-cleaner_rlcs_model3 <- rlcs_simplify_pop(rlcs_model3, demo_env3)
-print(cleaner_rlcs_model3)
-plot(cleaner_rlcs_model3)
+
 
 
 

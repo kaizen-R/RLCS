@@ -38,7 +38,7 @@
   ## If NO empty slot, add to all components, n_entries by n_entries for efficiency:
   # n_entries <- max(10, round(env$lcs$model_initial_space / 10, 0))
 
-  n_entries <- 1
+  n_entries <- 50
 
   if(!any(env$lcs$numerosities == 0)) {
   # if(length(pos_to_update) == 0) {
@@ -103,6 +103,9 @@
   # print(env$lcs$matrix_conditions_vecs[pos_to_update, ])
   env$lcs$matrix_conditions_vecs[pos_to_update, ] <-  t_vec
   env$lcs$lengths_fixed_bits[pos_to_update] <- length_fixed_bits
+
+  # env$lcs$zeros_pos[pos_to_update] <- which(zeros_vector)
+  # env$lcs$ones_pos[pos_to_update] <- which(ones_vector)
   env$lcs$matrix_match_0s[pos_to_update, ] <- zeros_vector
   env$lcs$matrix_match_1s[pos_to_update, ] <- ones_vector
 
@@ -323,8 +326,26 @@
     #                        t_lcs$lengths)
     # } else {
     match_set <- (env$lcs$matrix_match_0s %*% (1-ti_cond) +
-                          env$lcs$matrix_match_1s %*% ti_cond) ==
-                         env$lcs$lengths_fixed_bits
+                    env$lcs$matrix_match_1s %*% ti_cond) ==
+      env$lcs$lengths_fixed_bits
+    # ## FASTER ON ITS OWN, BUT SLOWER FROM WITHIN PACKAGE
+    # match_set <- match_mat_uint_zc(env$lcs$matrix_match_0s,
+    #                                env$lcs$matrix_match_1s,
+    #                                ti_cond,
+    #                                env$lcs$lengths_fixed_bits)
+
+    # browser()
+    # match_set <- match_mat_eigen_zc(env$lcs$matrix_match_0s,
+    #                                env$lcs$matrix_match_1s,
+    #                                ti_cond,
+    #                                env$lcs$lengths_fixed_bits) ==
+    #     env$lcs$lengths_fixed_bits
+
+    # match_set <- .Call(`_RLCS_matvec_uint_zero_copy`,
+    #       env$lcs$matrix_match_0s,
+    #       env$lcs$matrix_match_1s,
+    #       ti_cond,
+    #       env$lcs$lengths_fixed_bits)
     # }
 
     if(any(match_set)) {

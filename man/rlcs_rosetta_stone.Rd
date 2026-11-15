@@ -2,7 +2,7 @@
 % Please edit documentation in R/rosetta_stone_lib.R
 \name{rlcs_rosetta_stone}
 \alias{rlcs_rosetta_stone}
-\title{Transforms numerical columns of a dataframe into RLCS compatible binary strings}
+\title{Transforms numerical/categorical columns of a dataframe into RLCS compatible binary strings}
 \usage{
 rlcs_rosetta_stone(input_df, class_col = 1, max_bits = 6)
 }
@@ -11,7 +11,7 @@ rlcs_rosetta_stone(input_df, class_col = 1, max_bits = 6)
 
 \item{class_col}{The "class" column which is not to be transformed}
 
-\item{max_bits}{Max number of bits allowed for variables encoding}
+\item{max_bits}{Max number of bits allowed for variables encoding. Max is 6 bits per variable.}
 }
 \value{
 a list with a vector of cut values per column, column names and assigned values per entry, per column

@@ -10,6 +10,20 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// match_mat_uint_zc
+LogicalVector match_mat_uint_zc(const IntegerMatrix& A, const IntegerMatrix& B, const IntegerVector& v, const IntegerVector& test);
+RcppExport SEXP _RLCS_match_mat_uint_zc(SEXP ASEXP, SEXP BSEXP, SEXP vSEXP, SEXP testSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const IntegerMatrix& >::type A(ASEXP);
+    Rcpp::traits::input_parameter< const IntegerMatrix& >::type B(BSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type v(vSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type test(testSEXP);
+    rcpp_result_gen = Rcpp::wrap(match_mat_uint_zc(A, B, v, test));
+    return rcpp_result_gen;
+END_RCPP
+}
 // which_cpp
 IntegerVector which_cpp(const LogicalVector& x);
 RcppExport SEXP _RLCS_which_cpp(SEXP xSEXP) {
@@ -23,6 +37,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_RLCS_match_mat_uint_zc", (DL_FUNC) &_RLCS_match_mat_uint_zc, 4},
     {"_RLCS_which_cpp", (DL_FUNC) &_RLCS_which_cpp, 1},
     {NULL, NULL, 0}
 };

@@ -38,14 +38,14 @@
 ## TODO: Characters
 ## TODO: There is a problem with encoding/decoding, too much is stored,
 ##      and then decoding is fuzzy. Something isn't right.
-#' Transforms numerical columns of a dataframe into RLCS compatible binary strings
+#' Transforms numerical/categorical columns of a dataframe into RLCS compatible binary strings
 #'
 #' Transforms Numeric Columns each into 16 buckets, binary-encoded with Gray encoding.
 #' THIS IS CURRENTLY Work In Progress and should not be used aside from the Iris example.
 #'
 #' @param input_df A dataframe with numeric or integers columns, and a "class" column
 #' @param class_col The "class" column which is not to be transformed
-#' @param max_bits Max number of bits allowed for variables encoding
+#' @param max_bits Max number of bits allowed for variables encoding. Max is 6 bits per variable.
 #'
 #' @returns a list with a vector of cut values per column, column names and assigned values per entry, per column
 #' @export
@@ -124,32 +124,50 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
   for(t_col in which(1:ncol(input_df) != class_col)) {
     x <- input_df[,t_col]
 
-    if(is.factor(x)) x <- as.numeric(x)
+    if(is.factor(x)) {
+      ## ACCOUNT FOR UNKNOWN VARIABLE VALUE, in case it doesn't appear in TRAIN:
+      # browser()
+      # x <- c(as.character(x), "ZZZZ_RLCS_UNKNOWN")
+      # x <- as.factor(x)
+      x <- as.numeric(as.factor(as.character(x)))
+    }
 
     if(is.numeric(x) || is.integer(x)) {
 
-      nbits_Gray <- .split_nbits(unique(x))
+      if(is.factor(input_df[,t_col])) {
+        nbits_Gray <- .split_nbits(c(unique(x), length(unique(x))+1))
+        vecs_cuts <- .extract_cuts_and_sublists(c(unique(x), length(unique(x))+1), min(nbits_Gray, max_bits))
+      } else {
+        nbits_Gray <- .split_nbits(unique(x))
+        vecs_cuts <- .extract_cuts_and_sublists(unique(x), min(nbits_Gray, max_bits))
+      }
 
-      vecs_cuts <- .extract_cuts_and_sublists(x, min(nbits_Gray, max_bits))
+
 
       t_bin_strings <- .Gray_strings(min(nbits_Gray, max_bits))
       t_name <- paste0("rlcs_", names(input_df)[t_col])
 
+      # if(class(input_df[,t_col]) == "factor") x <- x[1:(length(x)-1)]
       # browser()
       Gray_vals_final_vec <- .apply_t_bin_strings(x, vecs_cuts$cut_points, t_bin_strings)
 
-      unique_Gray_vals_final_vec <- unique(Gray_vals_final_vec)
-      unique_x <- unique(x)
+      # browser()
+      # unique_Gray_vals_final_vec <- unique(Gray_vals_final_vec)
+      # unique_x <- unique(x)
 
-      unique_Gray_vals_final_vec <- unique_Gray_vals_final_vec[order(unique_x)]
+      # unique_Gray_vals_final_vec <- unique_Gray_vals_final_vec[order(unique_x)]
 
       t_res[[length(t_res)+1]] <- list(
         cuts = vecs_cuts$cut_points,
         vals = Gray_vals_final_vec, #unique_Gray_vals_final_vec,
         name = t_name,
         nbits = min(nbits_Gray, max_bits),#nbits_Gray,
-        factor_vals = ifelse(class(input_df[,t_col]) == "factor", list(input_df[,t_col]), NA))
-        # factor_vals = ifelse(class(input_df[,t_col]) == "factor", list(levels=levels(input_df[,t_col])), NA))
+        factor_vals = ifelse(is.factor(input_df[,t_col]),
+                             list(as.factor(unique(c(as.character(input_df[,t_col]), "ZZZZ_RLCS_UNKNOWN")))),
+                                              NA)
+      )
+      # factor_vals = ifelse(class(input_df[,t_col]) == "factor", list(levels=levels(input_df[,t_col])), NA))
+
       if(is.null(output_df)) {
         output_df <- data.frame(Gray_vals_final_vec)
         names(output_df) <- t_name
@@ -174,6 +192,121 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
        factor_vals = lapply(t_res, \(x) x$factor_vals))
 }
 
+## TODO: Far from elegant approach! WIP, to say the least.
+#' Using a previously generated rosetta stone object, apply it to new unseen data.
+#' Transforms numerical/categorical columns of a dataframe into RLCS compatible binary strings
+#'
+#' Transforms Numeric Columns each into 16 buckets, binary-encoded with Gray encoding.
+#' THIS IS CURRENTLY Work In Progress and should not be used aside from the Iris example.
+#'
+#' @param input_df A dataframe with numeric or integers columns, and a "class" column
+#' @param class_col The "class" column which is not to be transformed
+#' @param rosetta_stone_obj The previously generated RLCS Rosetta Stone object, usually for training environment
+#' @param max_bits Max number of bits allowed for variables encoding. It SHOULD correspond to the choice made for training. Max is still 6 bits per variable.
+rlcs_rosetta_stone_recode <- function(input_df, class_col=1, rosetta_stone_obj, max_bits = 6) {
+
+  input_df <- as.data.frame(input_df)
+
+  .split_nbits <- function(input_vec) {
+    if(length(input_vec) < 2) return(0) ## Only makes sense to encode if more than one value
+    else if(length(input_vec) <= 2) nbits <- 1
+    else if(length(input_vec) <= 4) nbits <- 2
+    else if(length(input_vec) <= 8) nbits <- 3
+    else if(length(input_vec) <= 16) nbits <- 4
+    else if(length(input_vec) <= 32) nbits <- 5
+    else nbits <- 6
+
+    return(nbits)
+  }
+
+  .split_by_median_to_list <- function(vals_vec, nbits=NULL) {
+    if(length(vals_vec) == 0) return(NULL)
+
+    if(is.null(nbits)) nbits <- .split_nbits(unique(vals_vec))
+
+    ## Recursion break cases:
+    ## One value or no more breaking requested:
+    if(nbits == 0) return(list(vec = vals_vec))
+
+    cut_point <- median(unique(vals_vec))
+
+    vec_1 <- vals_vec[which(vals_vec <= cut_point)]
+    vec_2 <- vals_vec[which(vals_vec > cut_point)]
+
+    return(c(.split_by_median_to_list(vec_1, nbits-1),
+             list(cut_point = cut_point),
+             .split_by_median_to_list(vec_2, nbits-1)))
+  }
+
+  .apply_t_bin_strings <- function(orig_vals, cut_points, t_bin_strings) {
+
+    sapply(orig_vals, \(x) {
+      new_val <- t_bin_strings[1]
+
+      x <- as.numeric(x)
+      for(next_lim in 1:length(cut_points)) {
+        if(x >= cut_points[next_lim]) new_val <- t_bin_strings[next_lim+1]
+      }
+      new_val
+    })
+  }
+
+  t_res <- list()
+  output_df <- NULL
+
+  # browser()
+  unclassed_df <- input_df[, -class_col]
+
+  for(t_col in 1:ncol(unclassed_df)) {
+    x <- unclassed_df[,t_col]
+
+    if(is.factor(x)) {
+      # browser()
+      unclassed_df[, t_col] <- as.factor(ifelse(x %in% rosetta_stone_obj$factor_vals[[t_col]][[1]], as.character(x), 'ZZZZ_RLCS_UNKNOWN'))
+      x <- as.numeric(unclassed_df[, t_col])
+    }
+
+    if(is.numeric(x) | is.integer(x) ) {
+
+      nbits_Gray <- rosetta_stone_obj$nbits[[t_col]][[1]]
+
+      t_bin_strings <- .Gray_strings(nbits_Gray)
+      t_name <- paste0("rlcs_", names(unclassed_df)[t_col])
+
+      ## Key here is to re-use training Cut Points:
+      Gray_vals_final_vec <- .apply_t_bin_strings(x, rosetta_stone_obj$cuts[t_col][[1]], t_bin_strings)
+
+      t_res[[length(t_res)+1]] <- list(
+        cuts = rosetta_stone_obj$cuts[t_col][[1]],
+        vals = Gray_vals_final_vec, #unique_Gray_vals_final_vec,
+        name = t_name,
+        nbits = min(nbits_Gray, max_bits),#nbits_Gray,
+        factor_vals = ifelse(is.factor(unclassed_df[,t_col]), list(unclassed_df[, t_col]), NA)
+      )
+
+      if(is.null(output_df)) {
+        output_df <- data.frame(Gray_vals_final_vec)
+        names(output_df) <- t_name
+      } else {
+        output_df[,t_name] <- Gray_vals_final_vec
+      }
+    }
+
+  }
+
+  output_df$state <- sapply(1:nrow(output_df), \(row_num) {
+    paste(output_df[row_num, ], collapse="")
+  })
+
+  output_df$class <- as.character(input_df[, class_col])
+
+  list(cuts=lapply(t_res, \(x) x$cuts),
+       var_names = names(output_df)[grepl("^rlcs_.*$", names(output_df))],
+       model= output_df,
+       vals = lapply(t_res, \(x) x$vals),
+       nbits= lapply(t_res, \(x) x$nbits),
+       factor_vals = lapply(t_res, \(x) x$factor_vals))
+}
 
 #' To facilitate reading a rule in a decoded format. UNDER REVIEW!
 #'
