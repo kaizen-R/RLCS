@@ -165,7 +165,7 @@ library(foreach)
 library(doParallel) ## could be mirai, this is just one example
 n_cores <- detectCores()
 ## More cores would only make sense with more data!
-run_par_count <- min(8, n_cores-1)
+run_par_count <- min(12, n_cores-1)
 cluster <- makeCluster(run_par_count)
 registerDoParallel(cluster)
 
@@ -196,8 +196,8 @@ mnist_hyperparameters <- RLCS_hyperparameters(
   mutation_probability = .1,
   ## parents_selection_mode,
   tournament_pressure = 5,
-  n_epochs = 50,
-  deletion_trigger = 10,
+  n_epochs = 100,
+  deletion_trigger = 20,
   deletion_threshold = .9
 ) ## Same a single-core run, only to compare speed
 

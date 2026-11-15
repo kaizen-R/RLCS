@@ -1,6 +1,3 @@
-
-## TO BE REVIEWED AS SOME ISSUE ARISED with v0.2.5 for rlcs_train_sl_parallel_search_space()
-
 ## RLCS supports using foreach() and %dopar% if available.
 ## For supervised learning, it then chooses to train N parallel models.
 ## And picks the best one by accuracy as a result.

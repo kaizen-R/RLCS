@@ -1370,6 +1370,7 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
         agents <- agents[best_agents]
 
 
+        ## TODO: Can be made better, this, comm'on!
         new_lcs <- .new_rlcs(train_env_df$state[1], n_entries = 1)
         for(j in 1:length(agents)) {
           # new_lcs$conditions_length <- condition_length ## FIXED FOR ALL LCS MODEL HERE
@@ -1379,6 +1380,11 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
 
           new_lcs$match_counts <- c(new_lcs$match_counts, agents[[j]]$match_counts)
           new_lcs$correct_counts <- c(new_lcs$correct_counts, agents[[j]]$correct_counts)
+
+          ## New v0.2.2: Adding cs, "correct set size", as per UCS needs.
+          ## To be leveraged for UCS deletion
+          new_lcs$cs <- c(new_lcs$cs, agents[[j]]$cs)
+
           new_lcs$numerosities <- c(new_lcs$numerosities, agents[[j]]$numerosities)
           new_lcs$accuracies <- c(new_lcs$accuracies, agents[[j]]$accuracies)
 
