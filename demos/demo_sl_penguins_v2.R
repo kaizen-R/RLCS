@@ -13,7 +13,7 @@ dim(penguins)
 set.seed(1234) ## Only for "reproducibility", as the algorithm is stochastic
 ## Let's shuffle the data a bit:
 penguins <- as.data.frame(penguins[sample(1:nrow(penguins), nrow(penguins), replace = F), ])
-# head(full_dataset, n=3)
+# head(train_environment, n=3)
 
 ## Train-test separation:
 train_set <- sample(1:nrow(penguins),size = round(0.8*nrow(penguins)), replace = F)
@@ -97,12 +97,12 @@ plot(penguins_classifier)
 head(print(penguins_classifier), 100)
 get_match_set(test_environment[1, "state"], penguins_classifier)
 
-for(example in c(1, 3, 13)) {
-  sample_result_set <- reverse_match_set(penguins_classifier, example, full_dataset)
-  full_dataset$Match <- "No"
-  full_dataset$Match[sample_result_set] <- "Yes"
+for(example in c(1, 3, 15)) {
+  sample_result_set <- reverse_match_set(penguins_classifier, example, train_environment)
+  train_environment$Match <- "No"
+  train_environment$Match[sample_result_set] <- "Yes"
 
-  g <- ggplot(full_dataset) +
+  g <- ggplot(train_environment) +
     geom_point(aes(x=bill_length_mm,
                    y=bill_depth_mm,
                    # y=Petal.Width,
@@ -113,12 +113,12 @@ for(example in c(1, 3, 13)) {
                    size=.8)) +
     theme_bw()
   plot(g)
-  full_dataset$Match <- NULL
+  train_environment$Match <- NULL
 }
 
-rlcs_rosetta_decode_rule(penguins_classifier, 1, rlcs_penguins)
-full_dataset[as.integer(reverse_match_set(penguins_classifier, 1, full_dataset)), ]
-rlcs_rosetta_decode_rule(penguins_classifier, 3, rlcs_penguins)
-full_dataset[as.integer(reverse_match_set(penguins_classifier, 3, full_dataset)), ]
-rlcs_rosetta_decode_rule(penguins_classifier, 13, rlcs_penguins)
-full_dataset[as.integer(reverse_match_set(penguins_classifier, 13, full_dataset)), ]
+rlcs_rosetta_decode_rule(penguins_classifier, 1, rosetta_penguins)
+train_environment[as.integer(reverse_match_set(penguins_classifier, 1, train_environment)), ]
+rlcs_rosetta_decode_rule(penguins_classifier, 3, rosetta_penguins)
+train_environment[as.integer(reverse_match_set(penguins_classifier, 3, train_environment)), ]
+rlcs_rosetta_decode_rule(penguins_classifier, 15, rosetta_penguins)
+train_environment[as.integer(reverse_match_set(penguins_classifier, 15, train_environment)), ]

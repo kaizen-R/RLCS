@@ -1,3 +1,6 @@
+
+## TO BE REVIEWED AS SOME ISSUE ARISED with v0.2.5 for rlcs_train_sl_parallel_search_space()
+
 ## RLCS supports using foreach() and %dopar% if available.
 ## For supervised learning, it then chooses to train N parallel models.
 ## And picks the best one by accuracy as a result.
@@ -48,6 +51,7 @@ set.seed(12345) ## There is a possibility that an execution fails.
 ## Detected in v0.1.6 and marked to be reworked.
 ## Error is related to t_shuffle_set in train SL Specific #759
 t_start_parallel <- Sys.time()
+## TODO: New Error in v0.2.5, to be debugged!
 rlcs_model_parallel <- rlcs_train_sl_parallel_search_space(demo_env,
                                      demo_params_parallel,
                                      n_agents=run_par_count,
@@ -87,6 +91,7 @@ set.seed(12345) ## There is a possibility that an execution fails.
 ## Detected in v0.1.6 and marked to be reworked.
 ## Error is related to t_shuffle_set in train SL Specific #759
 t_start_parallel <- Sys.time()
+## TODO: New Error in v0.2.5, to be debugged!
 rlcs_model_parallel <- rlcs_train_sl_parallel_search_space(demo_env,
                                      demo_params_parallel,
                                      n_agents=run_par_count,

@@ -539,7 +539,7 @@ reverse_match_set <- function(rlcs_classifier, position, rlcs_environment) {
     # print(matched_condition)
     if(length(which(matched_condition)) > 1) {
       cat('\nFound Duplicated rule in correct set')
-      browser()
+      # browser()
     }
     return(correct_set[matched_condition])
   }

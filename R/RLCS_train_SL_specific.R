@@ -19,9 +19,10 @@
 
 
     if(any(duplicated(env$lcs$condition_strings[correct_set]))) {
-      browser()
+      # browser()
       position_dup <- which(duplicated(env$lcs$condition_strings[correct_set]))
-      dup_rules <- which(env$lcs$condition_strings[correct_set] == env$lcs$condition_strings[correct_set][position_dup])
+      dup_rules <- which(env$lcs$condition_strings[correct_set] %in% env$lcs$condition_strings[correct_set][position_dup])
+      print("Duplicated rules!")
       print(dup_rules)
     }
 
@@ -977,250 +978,6 @@ rlcs_train_sl <- function(train_env_df,
 
 
 
-.rlcs_train_one_instance_one_epoch_mat_ucs_s_env3 <- function(env,
-                                                             sample_pos,
-                                                             t_instance,
-                                                             size_env, ## Used for Subsumption Freq.
-                                                             n_epoch, ## Used for Subsumption Freq.
-                                                             train_count, ## train_count
-                                                             run_params ## Algorithm Hyperparameters
-) {
-  ######
-  ## Main process for R LCS Training
-  ######
-
-  # ## Do we want to try using torch?
-  # if(env$use_gpu) { use_gpu <- env$use_gpu; gpu_type <- env$gpu_type }
-
-  ## ADD ERROR CONTROL
-  t_instance_state <- env$environment_states[sample_pos] ## this is a vector
-  t_instance_vec <- env$environment_conds_mat[, sample_pos] ## matrix version better?
-  t_instance_class <- env$environment_classes[sample_pos]
-
-  match_set <- .get_match_set_mat_env3(t_instance_vec, env)
-
-  if(is.null(match_set) || length(match_set) == 0) { ## COVERING needed
-    for(iter in 1:3) { ## Testing more covering for new niches?
-      cover_rule <-
-        .generate_cover_rule_for_unmatched_instance(t_instance_state,
-                                                    run_params$get_wildcard_prob())
-      if(!is.null(cover_rule)) {
-        .add_valid_rule_to_lcs_env_mat(env, cover_rule,
-                                       t_instance_class,
-                                       train_count)
-      }
-
-    } ## END TESTING MORE COVERING FOR NEW NICHES
-    # return(NULL)
-  } else {
-    ## Faster to work with only match population until need to review overall population
-
-    ## Now part of match set discovery!
-    # .inc_match_count_env3(env, match_set)
-    ## better because more contained!
-
-    correct_set <- .get_correct_set_ucs_env3(t_instance_class, env, match_set)
-
-    # ## New: Moved: The idea is to call this only when absolutely needed:
-    # .update_accuracy_env3(env, match_set) ## Might be possible to move, but...
-
-    if(is.null(correct_set) || length(correct_set) == 0) { ## COVERING needed
-      cover_rule <- .generate_cover_rule_for_unmatched_instance(t_instance_state,
-                                                                run_params$get_wildcard_prob())
-      if(!is.null(cover_rule)) {
-        .add_valid_rule_to_lcs_env_mat(env, cover_rule, t_instance_class, train_count)
-      }
-      # return(NULL) ## Not convinced about this one here...
-    } else {
-
-      ## Now part of correct set discovery!
-      # .inc_correct_count_env3(env, correct_set)
-
-      ## *Second* Rule Discovery HAPPENS HERE NOW
-      ## Rule discovery happens only AFTER A RULE HAS HAD SOME TIME
-
-      # if(round(.mean_correct_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-      # if(round(.mean_match_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-      # if((.min_correct_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-      # if((.min_correct_count(correct_pop) %% run_params$rd_trigger) == 0) {
-      # if((.min_match_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-      if((.min_correct_count_env3(env, correct_set) %% run_params$rd_trigger) == 0) {
-
-        ## New: Moved: The idea is to call this only when absolutely needed:
-        .update_accuracy_env3(env, match_set) ## This really only needs to happen here
-
-
-        ## New in v0.2.2
-        env$parents_pos <- c()
-
-        ## The GA, basically, happens here: Cross-over & Mutation:
-        children <- .cross_over_parents_strings_sl_env3(env, correct_set, run_params$get_sel_mode(),
-                                                        run_params$get_tournament_pressure()) |>
-          sapply(.mutate_condition_string, t_instance_state, run_params$get_mut_prob())
-
-        ## In some cases, we have only one child.
-        for(child in children) {
-          pos_duplicated <- .found_same_condition3(env, correct_set, child)
-
-          if(length(pos_duplicated) > 0) { ## Duplicate rule
-            env$lcs$numerosities[pos_duplicated] <- env$lcs$numerosities[pos_duplicated] + 1
-          } else {
-            ## New in v0.2.2, correct set size is average that of the parents
-            .add_valid_rule_to_lcs_env_mat(env, child, t_instance_class, train_count,
-                                           cs=mean(env$lcs$cs[env$parents_pos])
-            )
-          }
-        }
-
-
-      }
-    }
-  }
-
-
-
-  # ## NEW: More rule-discovery
-  # ## OK, matched, correct set, but what if there is not enough correctset?
-  # if(length(correct_set) < 2) { ## COVERING enforced
-  #   cover_rule <- .generate_cover_rule_for_unmatched_instance(t_instance_state,
-  #                                                             run_params$get_wildcard_prob())
-  #   if(!is.null(cover_rule)) {
-  #     # lcs <- .add_valid_rule_to_lcs(lcs, cover_rule,
-  #     #                               t_instance$class, train_count)
-  #     .add_valid_rule_to_lcs_env(env, cover_rule, t_instance$class, train_count)
-  #   }
-  # }
-
-
-  ## New v0.2.2: Control strictly the population size:
-  if(length(which(env$lcs$numerosities > 0)) > run_params$max_pop_size) {
-
-    ## Effectively delete the last rule in terms of accuracy
-    .lcs_best_sort_sl_ucs_env3(env)
-    ## But here we balance by match sets sizes so as to balance
-    ## niches sizes!
-
-
-
-    # env$lcs$numerosities[length(which(env$lcs$numerosities > 0))] <- 0
-    .apply_deletion_sl_env(env, run_params$max_pop_size)
-  }
-
-
-  ## Apply Deletion by reducing numerosity
-  if((train_count %% (run_params$deletion_trigger*size_env)) == 0) {
-
-    .update_pop_accuracy_env3(env)
-
-    ## Subsumption is too important to skip, for speed reasons.
-    .apply_subsumption_whole_pop_sl(env,
-                                    deletion_limit = run_params$get_deletion_threshold(),
-                                    max_pop_size = run_params$get_max_pop_size())
-
-
-    # ## Now implied in subsumption above
-    # .apply_deletion_sl_env(env,
-    #                        deletion_limit = run_params$get_deletion_threshold(),
-    #                        max_pop_size = run_params$get_max_pop_size())
-  }
-  NULL
-}
-
-.rlcs_train_sl_ucs_s <- function(train_env_df,
-                          run_params = RLCS_hyperparameters(),
-                          pre_trained_lcs = NULL,
-                          use_gpu = F,
-                          perfect_pop = NULL,
-                          keep_min_experience = FALSE) {
-
-  ## Basic input controls:
-  .validate_SL_train_df(train_env_df) ## Maybe put this in a decorator?
-  ## TODO Add Running Params Checks here... Use decorators!
-
-  ## New in v0.2.3: Add minimum experience to safeguard rules from deletion if too young:
-  keep_min_experience <- keep_min_experience
-
-  ## Initialization:
-  lcs <- .new_rlcs(train_env_df$state[1], nrow(train_env_df))
-  ## Re-training, or "online" updates
-  if(!is.null(pre_trained_lcs)) lcs <- pre_trained_lcs
-
-  ## For torch use:
-  backup_gpu_flag <- use_gpu
-  if(use_gpu & requireNamespace("torch", quietly=T)) {
-    use_gpu <- use_gpu
-    gpu_type <- ifelse(torch::cuda_is_available(), "cuda", ifelse(torch::backends_mps_is_available(), "mps", "cpu"))
-  }
-
-
-  ##
-  ## Case 1: Default: single-core, full data, basic processing:
-  ##
-  print("Running single-core/thread, sequential")
-  size_env <- nrow(train_env_df)
-  shuffle_indexes <- sample(1:nrow(train_env_df), nrow(train_env_df), replace = F)
-  train_env_df <- train_env_df[shuffle_indexes, ]
-  environment_conds_mat <- sapply(strsplit(train_env_df$state, "", fixed = T), \(x) as.integer(x))
-  environment_states <- train_env_df$state
-  environment_classes <- train_env_df$class
-
-  t_classes_counts <- table(train_env_df$class) ## For Coverage!!
-
-  ## Expose algorithm to training set:
-  for(epoch in 1:(run_params$get_n_epochs())) {
-
-    # print("lcs number of entries before epoch")
-    # print(length(which(environment()$lcs$numerosities > 0)))
-
-    for(i in 1:size_env) {
-      ## Now this part of the algorithm is "necessarily" sequential...
-      #lcs <-
-      .rlcs_train_one_instance_one_epoch_mat_ucs_s_env3(environment(),
-                                                  i,
-                                                  train_env_df[i, ],
-                                                  size_env,
-                                                  epoch,
-                                                  (epoch-1)*size_env+i, ## train_count
-                                                  run_params)
-      # browser()
-    }
-
-    # if(epoch %% 10 == 0)
-    # plot(lcs) ## Let's monitor progress
-    # Sys.sleep(0.1)
-
-    ## RE-shuffling population, just in case...
-    train_env_df <- train_env_df[sample(1:nrow(train_env_df),
-                                        nrow(train_env_df),
-                                        replace = F), ]
-    environment_conds_mat <- sapply(strsplit(train_env_df$state, "", fixed = T), \(x) as.integer(x))
-    environment_states <- train_env_df$state
-    environment_classes <- train_env_df$class
-
-    # Sys.sleep(0.5)
-    cat('\r', paste("Complete:", round(100*epoch/run_params$get_n_epochs()), "%",
-                    "| Epoch:", epoch,
-                    "Progress Exposure:", (epoch)*size_env,
-                    "Classifiers Count:", length(which(lcs$numerosities > 0)), "   "
-    ))
-  }
-
-  cat('\n')
-
-  ## Final simplification: Coverage: This is not mandatory, but could be useful.
-  ## To be reworked.
-  # .perfect_coverage_simplifier_sl_env3(environment(), train_env_df, t_classes_counts)
-
-  ## Sometimes, deletion removes all rules as none are good enough!
-  if(!any(lcs$numerosities > 0)) return(NULL)
-  class(lcs) <- "rlcs"
-
-  ## Compact the LCS by removing all entries that have numerosity 0:
-  ## TBD
-  lcs
-}
-
-
 
 
 
@@ -1335,6 +1092,7 @@ rlcs_train_sl_horizontal_split <- function(train_env_df, run_params = RLCS_hyper
       lcs <- rlcs_train_sl(sub_df,
                            run_params = run_params,
                            pre_trained_lcs = sub_lcs,
+                           keep_min_experience = keep_min_experience,
                            use_gpu = use_gpu)
 
 
@@ -1531,6 +1289,7 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
                                  , .packages = c("torch")
       ) %dopar% { ## Train N agents
 
+      # for(i in 1:n_agents) {
         t_shuffle_set <- sample(1:nrow(sub_train_environment),
                                 nrow(sub_train_environment),
                                 replace = F)
@@ -1549,9 +1308,10 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
         sub_lcs <- lcs ; lcs <- sub_lcs
 
         lcs <- rlcs_train_sl(sub_train_environment,
-                              run_params = run_params,
-                              pre_trained_lcs = sub_lcs,
-                              use_gpu = use_gpu)
+                             run_params = run_params,
+                             pre_trained_lcs = sub_lcs,
+                             keep_min_experience = keep_min_experience,
+                             use_gpu = use_gpu)
 
 
         ## Sometimes, deletion removes all rules as none are good enough!
@@ -1560,7 +1320,8 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
         ## Final simplification: Coverage
         ##
         # lcs <- .perfect_coverage_simplifier_sl(lcs, sub_train_environment_shuffle, t_classes_counts)
-
+#
+        # browser()
         class(lcs) <- "rlcs"
         return(lcs)
       }
@@ -1639,6 +1400,8 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
         }
 
         lcs <- new_lcs
+        print(lcs)
+        .apply_subsumption_whole_pop_sl(environment())
       } else {
         best_agent <- order(unlist(agents_quality), decreasing = TRUE)[1]
         print(best_agent)
@@ -1646,7 +1409,7 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
       }
     }
 
-    .apply_subsumption_whole_pop_sl(environment())
+    # .apply_subsumption_whole_pop_sl(environment())
 
     .apply_deletion_sl_env(environment(),
                             # deletion_limit = run_params$get_deletion_threshold(),
@@ -1669,3 +1432,249 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
 
 
 ####----
+
+#
+# .rlcs_train_one_instance_one_epoch_mat_ucs_s_env3 <- function(env,
+#                                                               sample_pos,
+#                                                               t_instance,
+#                                                               size_env, ## Used for Subsumption Freq.
+#                                                               n_epoch, ## Used for Subsumption Freq.
+#                                                               train_count, ## train_count
+#                                                               run_params ## Algorithm Hyperparameters
+# ) {
+#   ######
+#   ## Main process for R LCS Training
+#   ######
+#
+#   # ## Do we want to try using torch?
+#   # if(env$use_gpu) { use_gpu <- env$use_gpu; gpu_type <- env$gpu_type }
+#
+#   ## ADD ERROR CONTROL
+#   t_instance_state <- env$environment_states[sample_pos] ## this is a vector
+#   t_instance_vec <- env$environment_conds_mat[, sample_pos] ## matrix version better?
+#   t_instance_class <- env$environment_classes[sample_pos]
+#
+#   match_set <- .get_match_set_mat_env3(t_instance_vec, env)
+#
+#   if(is.null(match_set) || length(match_set) == 0) { ## COVERING needed
+#     for(iter in 1:3) { ## Testing more covering for new niches?
+#       cover_rule <-
+#         .generate_cover_rule_for_unmatched_instance(t_instance_state,
+#                                                     run_params$get_wildcard_prob())
+#       if(!is.null(cover_rule)) {
+#         .add_valid_rule_to_lcs_env_mat(env, cover_rule,
+#                                        t_instance_class,
+#                                        train_count)
+#       }
+#
+#     } ## END TESTING MORE COVERING FOR NEW NICHES
+#     # return(NULL)
+#   } else {
+#     ## Faster to work with only match population until need to review overall population
+#
+#     ## Now part of match set discovery!
+#     # .inc_match_count_env3(env, match_set)
+#     ## better because more contained!
+#
+#     correct_set <- .get_correct_set_ucs_env3(t_instance_class, env, match_set)
+#
+#     # ## New: Moved: The idea is to call this only when absolutely needed:
+#     # .update_accuracy_env3(env, match_set) ## Might be possible to move, but...
+#
+#     if(is.null(correct_set) || length(correct_set) == 0) { ## COVERING needed
+#       cover_rule <- .generate_cover_rule_for_unmatched_instance(t_instance_state,
+#                                                                 run_params$get_wildcard_prob())
+#       if(!is.null(cover_rule)) {
+#         .add_valid_rule_to_lcs_env_mat(env, cover_rule, t_instance_class, train_count)
+#       }
+#       # return(NULL) ## Not convinced about this one here...
+#     } else {
+#
+#       ## Now part of correct set discovery!
+#       # .inc_correct_count_env3(env, correct_set)
+#
+#       ## *Second* Rule Discovery HAPPENS HERE NOW
+#       ## Rule discovery happens only AFTER A RULE HAS HAD SOME TIME
+#
+#       # if(round(.mean_correct_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
+#       # if(round(.mean_match_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
+#       # if((.min_correct_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
+#       # if((.min_correct_count(correct_pop) %% run_params$rd_trigger) == 0) {
+#       # if((.min_match_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
+#       if((.min_correct_count_env3(env, correct_set) %% run_params$rd_trigger) == 0) {
+#
+#         ## New: Moved: The idea is to call this only when absolutely needed:
+#         .update_accuracy_env3(env, match_set) ## This really only needs to happen here
+#
+#
+#         ## New in v0.2.2
+#         env$parents_pos <- c()
+#
+#         ## The GA, basically, happens here: Cross-over & Mutation:
+#         children <- .cross_over_parents_strings_sl_env3(env, correct_set, run_params$get_sel_mode(),
+#                                                         run_params$get_tournament_pressure()) |>
+#           sapply(.mutate_condition_string, t_instance_state, run_params$get_mut_prob())
+#
+#         ## In some cases, we have only one child.
+#         for(child in children) {
+#           pos_duplicated <- .found_same_condition3(env, correct_set, child)
+#
+#           if(length(pos_duplicated) > 0) { ## Duplicate rule
+#             env$lcs$numerosities[pos_duplicated] <- env$lcs$numerosities[pos_duplicated] + 1
+#           } else {
+#             ## New in v0.2.2, correct set size is average that of the parents
+#             .add_valid_rule_to_lcs_env_mat(env, child, t_instance_class, train_count,
+#                                            cs=mean(env$lcs$cs[env$parents_pos])
+#             )
+#           }
+#         }
+#
+#
+#       }
+#     }
+#   }
+#
+#
+#
+#   # ## NEW: More rule-discovery
+#   # ## OK, matched, correct set, but what if there is not enough correctset?
+#   # if(length(correct_set) < 2) { ## COVERING enforced
+#   #   cover_rule <- .generate_cover_rule_for_unmatched_instance(t_instance_state,
+#   #                                                             run_params$get_wildcard_prob())
+#   #   if(!is.null(cover_rule)) {
+#   #     # lcs <- .add_valid_rule_to_lcs(lcs, cover_rule,
+#   #     #                               t_instance$class, train_count)
+#   #     .add_valid_rule_to_lcs_env(env, cover_rule, t_instance$class, train_count)
+#   #   }
+#   # }
+#
+#
+#   ## New v0.2.2: Control strictly the population size:
+#   if(length(which(env$lcs$numerosities > 0)) > run_params$max_pop_size) {
+#
+#     ## Effectively delete the last rule in terms of accuracy
+#     .lcs_best_sort_sl_ucs_env3(env)
+#     ## But here we balance by match sets sizes so as to balance
+#     ## niches sizes!
+#
+#
+#
+#     # env$lcs$numerosities[length(which(env$lcs$numerosities > 0))] <- 0
+#     .apply_deletion_sl_env(env, run_params$max_pop_size)
+#   }
+#
+#
+#   ## Apply Deletion by reducing numerosity
+#   if((train_count %% (run_params$deletion_trigger*size_env)) == 0) {
+#
+#     .update_pop_accuracy_env3(env)
+#
+#     ## Subsumption is too important to skip, for speed reasons.
+#     .apply_subsumption_whole_pop_sl(env,
+#                                     deletion_limit = run_params$get_deletion_threshold(),
+#                                     max_pop_size = run_params$get_max_pop_size())
+#
+#
+#     # ## Now implied in subsumption above
+#     # .apply_deletion_sl_env(env,
+#     #                        deletion_limit = run_params$get_deletion_threshold(),
+#     #                        max_pop_size = run_params$get_max_pop_size())
+#   }
+#   NULL
+# }
+#
+# .rlcs_train_sl_ucs_s <- function(train_env_df,
+#                                  run_params = RLCS_hyperparameters(),
+#                                  pre_trained_lcs = NULL,
+#                                  use_gpu = F,
+#                                  perfect_pop = NULL,
+#                                  keep_min_experience = FALSE) {
+#
+#   ## Basic input controls:
+#   .validate_SL_train_df(train_env_df) ## Maybe put this in a decorator?
+#   ## TODO Add Running Params Checks here... Use decorators!
+#
+#   ## New in v0.2.3: Add minimum experience to safeguard rules from deletion if too young:
+#   keep_min_experience <- keep_min_experience
+#
+#   ## Initialization:
+#   lcs <- .new_rlcs(train_env_df$state[1], nrow(train_env_df))
+#   ## Re-training, or "online" updates
+#   if(!is.null(pre_trained_lcs)) lcs <- pre_trained_lcs
+#
+#   ## For torch use:
+#   backup_gpu_flag <- use_gpu
+#   if(use_gpu & requireNamespace("torch", quietly=T)) {
+#     use_gpu <- use_gpu
+#     gpu_type <- ifelse(torch::cuda_is_available(), "cuda", ifelse(torch::backends_mps_is_available(), "mps", "cpu"))
+#   }
+#
+#
+#   ##
+#   ## Case 1: Default: single-core, full data, basic processing:
+#   ##
+#   print("Running single-core/thread, sequential")
+#   size_env <- nrow(train_env_df)
+#   shuffle_indexes <- sample(1:nrow(train_env_df), nrow(train_env_df), replace = F)
+#   train_env_df <- train_env_df[shuffle_indexes, ]
+#   environment_conds_mat <- sapply(strsplit(train_env_df$state, "", fixed = T), \(x) as.integer(x))
+#   environment_states <- train_env_df$state
+#   environment_classes <- train_env_df$class
+#
+#   t_classes_counts <- table(train_env_df$class) ## For Coverage!!
+#
+#   ## Expose algorithm to training set:
+#   for(epoch in 1:(run_params$get_n_epochs())) {
+#
+#     # print("lcs number of entries before epoch")
+#     # print(length(which(environment()$lcs$numerosities > 0)))
+#
+#     for(i in 1:size_env) {
+#       ## Now this part of the algorithm is "necessarily" sequential...
+#       #lcs <-
+#       .rlcs_train_one_instance_one_epoch_mat_ucs_s_env3(environment(),
+#                                                         i,
+#                                                         train_env_df[i, ],
+#                                                         size_env,
+#                                                         epoch,
+#                                                         (epoch-1)*size_env+i, ## train_count
+#                                                         run_params)
+#       # browser()
+#     }
+#
+#     # if(epoch %% 10 == 0)
+#     # plot(lcs) ## Let's monitor progress
+#     # Sys.sleep(0.1)
+#
+#     ## RE-shuffling population, just in case...
+#     train_env_df <- train_env_df[sample(1:nrow(train_env_df),
+#                                         nrow(train_env_df),
+#                                         replace = F), ]
+#     environment_conds_mat <- sapply(strsplit(train_env_df$state, "", fixed = T), \(x) as.integer(x))
+#     environment_states <- train_env_df$state
+#     environment_classes <- train_env_df$class
+#
+#     # Sys.sleep(0.5)
+#     cat('\r', paste("Complete:", round(100*epoch/run_params$get_n_epochs()), "%",
+#                     "| Epoch:", epoch,
+#                     "Progress Exposure:", (epoch)*size_env,
+#                     "Classifiers Count:", length(which(lcs$numerosities > 0)), "   "
+#     ))
+#   }
+#
+#   cat('\n')
+#
+#   ## Final simplification: Coverage: This is not mandatory, but could be useful.
+#   ## To be reworked.
+#   # .perfect_coverage_simplifier_sl_env3(environment(), train_env_df, t_classes_counts)
+#
+#   ## Sometimes, deletion removes all rules as none are good enough!
+#   if(!any(lcs$numerosities > 0)) return(NULL)
+#   class(lcs) <- "rlcs"
+#
+#   ## Compact the LCS by removing all entries that have numerosity 0:
+#   ## TBD
+#   lcs
+# }
+#
+#

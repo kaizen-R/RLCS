@@ -74,12 +74,10 @@ plot(rlcs_model1b)
 ## New v0.2.4 visual:
 perfect_rules <- data.frame(rules = c('###0######', '###1######'),
                             classes=c("1", "0"))
-for(i in 1:10) {
-  rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params
-                               , perfect_pop = perfect_rules
-  )
-  rlcs_visualize_tracker(rlcs_model1b)
-}
+rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params
+                              , perfect_pop = perfect_rules
+)
+rlcs_visualize_tracker(rlcs_model1b)
 
 ## Let's try another, different example:
 demo_env2 <- rlcs_demo_secret2()
@@ -132,14 +130,14 @@ mux_6_perfect <- data.frame(rules = c("000###", "001###",
                                       "10##0#", "10##1#",
                                       "11###0", "11###1"),
                             classes = c(0,1,1,0,0,1,0,1))
-for(i in 1:10) {
-  rlcs_model3 <- rlcs_train_sl(demo_env3, demo_params,
-                               perfect_pop = mux_6_perfect
-                               , keep_min_experience = TRUE
-                               , ucs_deletion = TRUE
-                               )
-  rlcs_visualize_tracker(rlcs_model3)
-}
+
+rlcs_model3 <- rlcs_train_sl(demo_env3, demo_params,
+                             perfect_pop = mux_6_perfect
+                             , keep_min_experience = TRUE
+                             , ucs_deletion = TRUE
+)
+rlcs_visualize_tracker(rlcs_model3)
+
 
 
 

@@ -1,4 +1,6 @@
 
+## TODO: Issue in v0.2.5 with rlcs_train_sl_parallel_search_space()
+
 library(RLCS) ## Well, yes...
 
 ##

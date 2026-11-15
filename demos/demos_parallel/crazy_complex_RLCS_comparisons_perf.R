@@ -1,3 +1,7 @@
+
+## TO BE REVIEWED AS SOME ISSUE ARISED with v0.2.5 for rlcs_train_sl_parallel_search_space()
+
+
 ## This was an original first try at validation of RLCS vs other algorithms
 ## I have since created functions with more metrics and more iterations
 ## for more datasets, but these are long running and in context of more serious
@@ -36,7 +40,7 @@ run_par_count <- min(8, n_cores-1)
 cluster <- makeCluster(run_par_count)
 registerDoParallel(cluster)
 
-temp_seeds <- sample(1:1000, 10, replace = F)
+temp_seeds <- sample(1:1000, 5, replace = F)
 
 
 ## Training RLCS on this combination of training/testing dataset

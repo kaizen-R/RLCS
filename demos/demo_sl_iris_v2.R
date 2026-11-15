@@ -161,12 +161,12 @@ length(iris_classifier$condition_strings)
 library(ggplot2)
 
 ## Let's look at three example rules:
-for(example in c(1, 8, 9)) {
-  sample_result_set <- reverse_match_set(iris_classifier, example, full_dataset)
-  full_dataset$Match <- "No"
-  full_dataset$Match[sample_result_set] <- "Yes"
+for(example in c(1, 2, 25)) {
+  sample_result_set <- reverse_match_set(iris_classifier, example, train_environment)
+  train_environment$Match <- "No"
+  train_environment$Match[sample_result_set] <- "Yes"
 
-  g <- ggplot(full_dataset) +
+  g <- ggplot(train_environment) +
     geom_point(aes(x=Petal.Length,
                    y=Petal.Width,
                    # y=Petal.Width,
@@ -177,16 +177,16 @@ for(example in c(1, 8, 9)) {
                    size=.8)) +
     theme_bw()
   plot(g)
-  full_dataset$Match <- NULL
+  train_environment$Match <- NULL
 }
 
 ## Sorted by accuracy and generality, the LCS first few rules are informative:
 head(print(iris_classifier), 20)
 
 ## Decoding rules from an RLCS population, using rosetta_stone object:
-rlcs_rosetta_decode_rule(iris_classifier, 1, rlcs_iris)
-rlcs_rosetta_decode_rule(iris_classifier, 8, rlcs_iris)
-rlcs_rosetta_decode_rule(iris_classifier, 9, rlcs_iris)
+rlcs_rosetta_decode_rule(iris_classifier, 1, rosetta_iris)
+rlcs_rosetta_decode_rule(iris_classifier, 2, rosetta_iris)
+rlcs_rosetta_decode_rule(iris_classifier, 25, rosetta_iris)
 
 
 
