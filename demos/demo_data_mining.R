@@ -71,7 +71,7 @@ cat('execution time for data mining:', Sys.time()-t_start, '\n')
 print(rlcs_model1b)
 plot(rlcs_model1b)
 
-## New v0.2.4 visual:
+## New v0.2.4 visual: Careful: Slows down the process!
 perfect_rules <- data.frame(rules = c('###0######', '###1######'),
                             classes=c("1", "0"))
 rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params
