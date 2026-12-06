@@ -158,7 +158,6 @@ set.seed(12345)
 train_set <- sample(1:nrow(mnist_bin01_49b),size = round(0.7*nrow(mnist_bin01_49b)), replace = F)
 train_mnist_bin01_49b <- mnist_bin01_49b[train_set[1:800],] ## REDUX: 800 samples!
 test_mnist_bin01_49b <- mnist_bin01_49b[-train_set,] ## REDUX: 30% of total!
-test_mnist_bin01_49b$predicted <- -1 ## Stands for not found
 
 ## Key to adapt to each problem...
 
@@ -224,7 +223,6 @@ stopCluster(cluster) ## Don't forget that :)
 ## Check resulting model:
 
 ## Let's run our trained Classifiers Set on test mnist_bin01_49b:
-test_mnist_bin01_49b$predicted <- -1 ## Stands for not found
 test_mnist_bin01_49b$predicted <- rlcs_predict_sl(test_mnist_bin01_49b, mnist01_classifier)
 
 table(test_mnist_bin01_49b[, c("class", "predicted")])

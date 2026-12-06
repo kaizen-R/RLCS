@@ -777,11 +777,16 @@ rlcs_visualize_tracker <- function(rlcs_model) {
 #' Train a Learning Classifier System (LCS).
 #'
 #' @param train_env_df
-#' A data frame containing, specifically, one "state" and one
-#' "class" column. The "state" column MUST contain strings made of ONLY 0 and 1,
-#' such as: "00110101". This is a requirement for the current RLCS implementation.
+#' A data frame containing, specifically with numerical and factor columns only.
+#' Preferred input format is to have one "state" and one "class" column.
+#' In that second case, the "state" column MUST contain strings made of ONLY 0 and 1,
+#' such as: "00110101". If format is not in RLCS, the training function will try to encode the data.
+#' If encoding works, it will pass the encoding information into the resulting model, so that predict will
+#' be able to encode e.g. test data before evaluation of model.
 #' @param run_params
 #' An RLCS_hyperparameters object, for which an object construction is provided.
+#' @param class_col
+#' Optional. For data not in RLCS input format, which column is the class?
 #' @param pre_trained_lcs
 #' Optional. Can be used to EVOLVE a pre-trained LCS.
 #' @param use_gpu
@@ -811,12 +816,36 @@ rlcs_visualize_tracker <- function(rlcs_model) {
 #' plot(rlcs_model)
 rlcs_train_sl <- function(train_env_df,
                           run_params = RLCS_hyperparameters(),
+                          class_col = NULL,
                           pre_trained_lcs = NULL,
                           use_gpu = F,
                           perfect_pop = NULL,
                           keep_min_experience = FALSE,
-                          ucs_deletion = FALSE) {
+                          ucs_deletion = FALSE) { ## Max bits encoding available right now
 
+
+  rosetta_encoder <- NULL
+  requires_encoding <- FALSE
+
+  if(run_params$max_encoding_bits > 0) { ## This is specific to this algorithm a bit
+    requires_encoding <- TRUE
+    if(run_params$max_encoding_bits > 6) stop("Variables encoding can only be done up to 6 bits in current version.")
+
+    orig_data_cols <- (1:ncol(train_env_df))[-class_col]
+    rosetta_encoder <- rlcs_rosetta_stone(train_env_df,
+                                       class_col=class_col,
+                                       max_bits = run_params$max_encoding_bits)
+    rosetta_encoder$vals <- NULL
+    rosetta_encoder$model <- rosetta_encoder$model[, c("state", "class")]
+    train_env_df <- rosetta_encoder$model
+
+  } else {
+    .validate_SL_train_df(train_env_df) ## Maybe put this in a decorator?
+    train_env_df <- train_env_df[, c("state", "class")]
+    orig_data_cols <- which(names(train_env_df) == "state")
+  }
+
+  train_env_df <- dplyr::distinct(train_env_df)
   ## Basic input controls:
   .validate_SL_train_df(train_env_df) ## Maybe put this in a decorator?
   ## TODO Add Running Params Checks here... Use decorators!
@@ -828,6 +857,7 @@ rlcs_train_sl <- function(train_env_df,
 
   ## Initialization:
   lcs <- .new_rlcs(train_env_df$state[1], nrow(train_env_df))
+
   ## Re-training, or "online" updates
   if(!is.null(pre_trained_lcs)) lcs <- pre_trained_lcs
 
@@ -965,6 +995,14 @@ rlcs_train_sl <- function(train_env_df,
 
   ## Compact the LCS by removing all entries that have numerosity 0:
   ## TBD
+
+  ## Hide the Rosetta encoding from users:
+  lcs$rosetta_encoder <- rosetta_encoder ## Now used to encode test in Predict, too.
+  lcs$orig_class_col <- class_col
+  lcs$orig_data_cols <- orig_data_cols
+  lcs$max_bits <- run_params$max_encoding_bits
+  lcs$requires_encoding <- requires_encoding
+
   lcs
 }
 
@@ -1046,6 +1084,9 @@ rlcs_train_sl_horizontal_split <- function(train_env_df, run_params = RLCS_hyper
                                            perfect_pop = NULL,
                                            keep_min_experience = FALSE) {
 
+  if(run_params$max_encoding_bits > 0) stop("This function only accepts pre-encoded datasets in RLCS format.")
+
+  train_env_df <- dplyr::distinct(train_env_df)
   ## Basic input controls:
   .validate_SL_train_df(train_env_df) ## Maybe put this in a decorator?
   ## TODO Add Running Params Checks here... Use decorators!
@@ -1105,6 +1146,9 @@ rlcs_train_sl_horizontal_split <- function(train_env_df, run_params = RLCS_hyper
       if(is.null(lcs)) return(NULL)
       # sub_lcs <- .perfect_coverage_simplifier_sl(sub_lcs, sub_df, t_classes_counts)
       class(lcs) <- "rlcs"
+
+      lcs$requires_encoding <- FALSE
+
       return(lcs)
     } ## End dopar
 
@@ -1147,6 +1191,8 @@ rlcs_train_sl_horizontal_split <- function(train_env_df, run_params = RLCS_hyper
                             max_pop_size = max_pop_size_parallel)
 
     print(length(lcs$condition_strings))
+
+    lcs$requires_encoding <- FALSE
 
     return(lcs) ## End here
   }
@@ -1220,20 +1266,23 @@ rlcs_train_sl_horizontal_split <- function(train_env_df, run_params = RLCS_hyper
 #' print(rlcs_model)
 #' plot(rlcs_model)
 rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_hyperparameters(),
-                                                 pre_trained_lcs = NULL,
-                                                 n_agents = 2,
-                                                 use_validation=F,
-                                                 merge_best_n = 0,
-                                                 second_evolution_iterations = 1,
-                                                 second_evolution_run_params = NULL,
-                                                 max_pop_size_parallel = 10000,
-                                                 use_gpu = F,
+                                                pre_trained_lcs = NULL,
+                                                n_agents = 2,
+                                                use_validation=F,
+                                                merge_best_n = 0,
+                                                second_evolution_iterations = 1,
+                                                second_evolution_run_params = NULL,
+                                                max_pop_size_parallel = 10000,
+                                                use_gpu = F,
                                                 perfect_pop = NULL,
                                                 keep_min_experience = FALSE) {
 
-  ## Basic input controls:
+
+  if(run_params$max_encoding_bits > 0) stop("This function only accepts pre-encoded datasets in RLCS format.")
+
+  # ## Basic input controls:
   .validate_SL_train_df(train_env_df) ## Maybe put this in a decorator?
-  ## TODO Add Running Params Checks here... Use decorators!
+  # ## TODO Add Running Params Checks here... Use decorators!
 
   ## New in v0.2.3: Add minimum experience to safeguard rules from deletion if too young:
   keep_min_experience <- keep_min_experience
@@ -1286,10 +1335,11 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
 
       agents <- foreach::foreach(i = 1:n_agents
                                  #, .export = c("use_gpu")
-                                 , .packages = c("torch")
+                                 # , .packages = c("torch")
       ) %dopar% { ## Train N agents
-
+      # ) %do% { ## Train N agents
       # for(i in 1:n_agents) {
+        # browser()
         t_shuffle_set <- sample(1:nrow(sub_train_environment),
                                 nrow(sub_train_environment),
                                 replace = F)
@@ -1307,6 +1357,8 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
         size_env <- nrow(sub_train_environment)
         sub_lcs <- lcs ; lcs <- sub_lcs
 
+        sub_train_environment <- dplyr::distinct(sub_train_environment) ## Slight optimization, depends on encoding
+
         lcs <- rlcs_train_sl(sub_train_environment,
                              run_params = run_params,
                              pre_trained_lcs = sub_lcs,
@@ -1323,6 +1375,14 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
 #
         # browser()
         class(lcs) <- "rlcs"
+
+        # ## Hide the Rosetta encoding from users:
+        # lcs$rosetta_encoder <- rosetta_encoder ## Now used to encode test in Predict, too.
+        # lcs$orig_class_col <- class_col
+        # lcs$orig_data_cols <- orig_data_cols
+        # lcs$max_bits <- run_params$max_encoding_bits
+        # lcs$requires_encoding <- requires_encoding
+
         return(lcs)
       }
       print("Now checking agents quality")
@@ -1334,9 +1394,10 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
           ## Let's see how we could do testing:
           ## We calculate accuracy BOTH for training...
           # print(nrow(sub_train_environment))
-          validation_environment <- sub_train_environment[sample(1:nrow(sub_train_environment), min(1, round(0.1*nrow(train_env_df))), replace = F),]
-          validation_environment$predicted <- -1 ## Stands for not found
-          validation_environment$predicted <- rlcs_predict_sl(validation_environment, agents[[j]])
+          validation_environment <- train_env_df[-validation_set,] ## That's the original train set!
+          validation_environment <- validation_environment[sample(1:nrow(validation_environment), min(1, round(0.1*nrow(validation_environment))), replace = F),]
+          # validation_environment$predicted <- -1 ## Stands for not found
+          validation_environment$predicted <- rlcs_predict_sl(validation_environment, agents[[j]]) ## Predict now re-encodes!
 
           agents_quality[[j]] <- round(sum(vapply(1:nrow(validation_environment), \(i) {
             ifelse(validation_environment[i, "class"] == validation_environment[i, "predicted"], 1, 0)
@@ -1346,7 +1407,7 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
           if(use_validation) {
             ## AND validation:
             validation_environment <- train_env_df[validation_set,]
-            validation_environment$predicted <- -1 ## Stands for not found
+            # validation_environment$predicted <- -1 ## Stands for not found
             validation_environment$predicted <- rlcs_predict_sl(validation_environment, agents[[j]])
 
             agents_quality[[j]] <- (agents_quality[[j]] +
@@ -1406,6 +1467,7 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
         }
 
         lcs <- new_lcs
+
         print(lcs)
         .apply_subsumption_whole_pop_sl(environment())
       } else {
@@ -1422,6 +1484,8 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
                             max_pop_size = max_pop_size_parallel)
 
     print(length(lcs$condition_strings))
+
+    lcs$requires_encoding <- FALSE
 
     return(lcs) ## End here
   }

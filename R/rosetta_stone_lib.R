@@ -354,7 +354,7 @@ rlcs_rosetta_decode_rule <- function(rlcs_model, rule_id, rosetta_stone_obj) {
     candidates_pos <- 1:length(candidates)
     # browser()
     for(j in 1:tnbits) {
-      # cat(j, tbits_tcol, '\n')
+      # cat(j, tbits_tcol, total_bits_covered, '\n')
 
       if(tbits_tcol[j] == 1) {
         t_pointers <- which(sapply(candidates, \(x) {

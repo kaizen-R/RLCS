@@ -8,12 +8,27 @@
 #' @export
 #'
 rlcs_predict_sl <- function(test_env_df, lcs, verbose=F) {
+
+  if(lcs$requires_encoding) {
+    ## Next we need to encode the test environment, using information from Train
+    ## Thereby avoiding data leakage:
+    rosetta_test <- rlcs_rosetta_stone_recode(test_env_df[, sort(c(lcs$orig_data_cols, lcs$orig_class_col))],
+                                              lcs$orig_class_col,
+                                              lcs$rosetta_encoder,
+                                              max_bits = lcs$max_bits)
+    rosetta_test$model <- rosetta_test$model[, c("state", "class")]
+    test_env_df <- cbind(test_env_df, rosetta_test$model)
+  }
+
+  # browser()
   ret_set <- c()
   possible_classes <- unique(lcs$actions)
 
   ret_list <- lapply(1:nrow(test_env_df), \(i) {
     lcs <- lcs
-    match_set <- .get_match_set_mat_env3_no_update(as.numeric(strsplit(test_env_df$state[i], "", fixed = T)[[1]]), environment())
+    match_set <- .get_match_set_mat_env3_no_update(
+      as.numeric(strsplit(test_env_df$state[i], "", fixed = T)[[1]]),
+      environment())
 
     if(length(match_set) > 0) {
       t_recommendation <- c()

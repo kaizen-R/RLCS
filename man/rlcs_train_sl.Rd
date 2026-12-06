@@ -7,6 +7,7 @@
 rlcs_train_sl(
   train_env_df,
   run_params = RLCS_hyperparameters(),
+  class_col = NULL,
   pre_trained_lcs = NULL,
   use_gpu = F,
   perfect_pop = NULL,
@@ -15,11 +16,16 @@ rlcs_train_sl(
 )
 }
 \arguments{
-\item{train_env_df}{A data frame containing, specifically, one "state" and one
-"class" column. The "state" column MUST contain strings made of ONLY 0 and 1,
-such as: "00110101". This is a requirement for the current RLCS implementation.}
+\item{train_env_df}{A data frame containing, specifically with numerical and factor columns only.
+Preferred input format is to have one "state" and one "class" column.
+In that second case, the "state" column MUST contain strings made of ONLY 0 and 1,
+such as: "00110101". If format is not in RLCS, the training function will try to encode the data.
+If encoding works, it will pass the encoding information into the resulting model, so that predict will
+be able to encode e.g. test data before evaluation of model.}
 
 \item{run_params}{An RLCS_hyperparameters object, for which an object construction is provided.}
+
+\item{class_col}{Optional. For data not in RLCS input format, which column is the class?}
 
 \item{pre_trained_lcs}{Optional. Can be used to EVOLVE a pre-trained LCS.}
 

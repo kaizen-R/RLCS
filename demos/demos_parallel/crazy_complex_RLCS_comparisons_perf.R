@@ -20,7 +20,18 @@ rlcs_means <- rpart_means <- rf_means <- nnet_means <- c()
 plot(iris, col=as.factor(iris$Species))
 
 ## The dataset needs encoding for RLCS input compatibility
-## NOT part of the LCS Algorithm per-se, provided only for demo!
+## This is usually taken care of by the training call
+## But because of data leakage issues, encoding varies for different
+## validation/train sets. And so multiple agents cannot be easily merged.
+## To avoid this problem, we here will assume we receive the Iris dataset
+## previously fully encoded in the RLCS input format.
+## While required for input data in normal dataframe format...
+## This is not best practice, because upon encoding, we are in fact
+## doing some data leakage, here, in using medians of data columns.
+## ALSO:
+## NOT part of the LCS Algorithm per-se!
+## But this is a required piece for making input datasets compatible
+## with RLCS.
 rlcs_iris <- rlcs_rosetta_stone(iris, class_col=5)
 # head(rlcs_iris$model, n=3)
 
@@ -36,7 +47,7 @@ run_par_count <- min(8, n_cores-1)
 cluster <- makeCluster(run_par_count)
 registerDoParallel(cluster)
 
-temp_seeds <- sample(1:1000, 5, replace = F)
+temp_seeds <- sample(1:1000, 10, replace = F)
 
 
 ## Training RLCS on this combination of training/testing dataset

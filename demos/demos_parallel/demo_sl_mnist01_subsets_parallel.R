@@ -165,7 +165,7 @@ library(foreach)
 library(doParallel) ## could be mirai, this is just one example
 n_cores <- detectCores()
 ## More cores would only make sense with more data!
-run_par_count <- min(12, n_cores-1)
+run_par_count <- min(6, n_cores-1)
 cluster <- makeCluster(run_par_count)
 registerDoParallel(cluster)
 
@@ -184,7 +184,7 @@ test_mnist_bin01_49b <- mnist_bin01_49b[-train_set,] ## REDUX: 30% of total!
 # train_mnist_bin01_49b <- mnist_bin01_49b[train_set,] ## !!TRAIN << TEST!!
 # test_mnist_bin01_49b <- mnist_bin01_49b[-train_set,]
 
-test_mnist_bin01_49b$predicted <- -1 ## Stands for not found
+# test_mnist_bin01_49b$predicted <- -1 ## Stands for not found
 
 t_start_par <- Sys.time()
 # sets_size <- floor(nrow(train_mnist_bin01_49b) / run_par_count)
@@ -196,8 +196,8 @@ mnist_hyperparameters <- RLCS_hyperparameters(
   mutation_probability = .1,
   ## parents_selection_mode,
   tournament_pressure = 5,
-  n_epochs = 100,
-  deletion_trigger = 20,
+  n_epochs = 200,
+  deletion_trigger = 40,
   deletion_threshold = .9
 ) ## Same a single-core run, only to compare speed
 
@@ -212,7 +212,7 @@ print(t_end_par - t_start_par)
 stopCluster(cluster) ## Don't forget that :)
 
 ## Now how does this new approach for the LCS fare...?
-test_mnist_bin01_49b$predicted <- -1 ## Stands for not found
+# test_mnist_bin01_49b$predicted <- -1 ## Stands for not found
 test_mnist_bin01_49b$predicted <- rlcs_predict_sl(test_mnist_bin01_49b, mnist01_par_classifier)
 
 table(test_mnist_bin01_49b[, c("class", "predicted")])

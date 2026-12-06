@@ -11,6 +11,17 @@ several performance testing setups (profvis, microbenchmark), tests for NLP
 applications (data encoding is not easy, as mentioned above), and an example RL setup 
 with RLCS to optimise the RLCS hyperparameters themselves (!).
 
+## v0.2.6
+
+Rosetta Stone encoding/re-coding of train/validation/test sets is now **hidden** from user view unless necessary.
+For parallel training of multiple agents on varied train/validation, encoding is specific to each agent.
+So they cannot be merged anymore, and so the demo for Iris using parallel agents requires to pre-encode
+the input data. This is not best practice, as the encoding (using medians for each numerical column) itself then creates a scenario of some level of data leakage.
+However this is not necessarily an issue for already binary encoded stated, e.g. for MNIST 49b demos.
+All in all, code is now slightly cleaner.
+The max_encoding_bits of the RLCS_Hyperparameters() class now will dictate whether the user expects data requires encoding and with up-to how many bits per variable.
+If left to default, we accept (but validate) input data has a class and a state column, where the state column is in binary string format.
+
 ## v0.2.5
 
 For more serious evaluation, and not included in the library/demos, I did implement 

@@ -38,6 +38,8 @@ probability of each bit to be mutated.}
 \item{\code{max_pop_size}}{numeric.}
 
 \item{\code{specify}}{numeric.}
+
+\item{\code{max_encoding_bits}}{numeric.}
 }}
 
 
