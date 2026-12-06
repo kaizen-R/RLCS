@@ -1001,7 +1001,6 @@ rlcs_train_sl <- function(train_env_df,
 
   ## Hide the Rosetta encoding from users:
   lcs$rosetta_encoder <- rosetta_encoder ## Now used to encode test in Predict, too.
-  lcs$orig_class_col <- class_col
   lcs$orig_data_cols <- orig_data_cols
   lcs$max_bits <- run_params$max_encoding_bits
   lcs$requires_encoding <- requires_encoding

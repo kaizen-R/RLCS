@@ -187,6 +187,8 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
   list(cuts=lapply(t_res, \(x) x$cuts),
        var_names = names(output_df)[grepl("^rlcs_.*$", names(output_df))],
        model= output_df,
+       orig_class_col = class_col,
+       max_bits = max_bits,
        vals = lapply(t_res, \(x) x$vals),
        nbits= lapply(t_res, \(x) x$nbits),
        factor_vals = lapply(t_res, \(x) x$factor_vals))
@@ -200,10 +202,12 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
 #' THIS IS CURRENTLY Work In Progress and should not be used aside from the Iris example.
 #'
 #' @param input_df A dataframe with numeric or integers columns, and a "class" column
-#' @param class_col The "class" column which is not to be transformed
 #' @param rosetta_stone_obj The previously generated RLCS Rosetta Stone object, usually for training environment
-#' @param max_bits Max number of bits allowed for variables encoding. It SHOULD correspond to the choice made for training. Max is still 6 bits per variable.
-rlcs_rosetta_stone_recode <- function(input_df, class_col=1, rosetta_stone_obj, max_bits = 6) {
+rlcs_rosetta_stone_recode <- function(input_df, rosetta_stone_obj) {
+
+  # browser()
+  class_col <- rosetta_stone_obj$orig_class_col
+  max_bits <- rosetta_stone_obj$max_bits
 
   input_df <- as.data.frame(input_df)
 

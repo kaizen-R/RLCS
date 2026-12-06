@@ -41,9 +41,9 @@ probability of each bit to be mutated.}
 
 \item{\code{max_encoding_bits}}{numeric.}
 
-\item{\code{keep_min_experience}}{numeric.}
+\item{\code{keep_min_experience}}{logical}
 
-\item{\code{ucs_deletion}}{numeric.}
+\item{\code{ucs_deletion}}{logical}
 }}
 
 

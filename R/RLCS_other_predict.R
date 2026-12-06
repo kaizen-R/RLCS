@@ -9,13 +9,12 @@
 #'
 rlcs_predict_sl <- function(test_env_df, lcs, verbose=F) {
 
+  # browser()
   if(lcs$requires_encoding) {
     ## Next we need to encode the test environment, using information from Train
     ## Thereby avoiding data leakage:
-    rosetta_test <- rlcs_rosetta_stone_recode(test_env_df[, sort(c(lcs$orig_data_cols, lcs$orig_class_col))],
-                                              lcs$orig_class_col,
-                                              lcs$rosetta_encoder,
-                                              max_bits = lcs$max_bits)
+    rosetta_test <- rlcs_rosetta_stone_recode(test_env_df[, sort(c(lcs$orig_data_cols, lcs$rosetta_encoder$orig_class_col))],
+                                              lcs$rosetta_encoder)
     rosetta_test$model <- rosetta_test$model[, c("state", "class")]
     test_env_df <- cbind(test_env_df, rosetta_test$model)
   }

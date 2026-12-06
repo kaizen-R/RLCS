@@ -5,21 +5,12 @@
 \title{Using a previously generated rosetta stone object, apply it to new unseen data.
 Transforms numerical/categorical columns of a dataframe into RLCS compatible binary strings}
 \usage{
-rlcs_rosetta_stone_recode(
-  input_df,
-  class_col = 1,
-  rosetta_stone_obj,
-  max_bits = 6
-)
+rlcs_rosetta_stone_recode(input_df, rosetta_stone_obj)
 }
 \arguments{
 \item{input_df}{A dataframe with numeric or integers columns, and a "class" column}
 
-\item{class_col}{The "class" column which is not to be transformed}
-
 \item{rosetta_stone_obj}{The previously generated RLCS Rosetta Stone object, usually for training environment}
-
-\item{max_bits}{Max number of bits allowed for variables encoding. It SHOULD correspond to the choice made for training. Max is still 6 bits per variable.}
 }
 \description{
 Transforms Numeric Columns each into 16 buckets, binary-encoded with Gray encoding.
