@@ -18,6 +18,8 @@
 #' @field max_pop_size numeric.
 #' @field specify numeric.
 #' @field max_encoding_bits numeric.
+#' @field keep_min_experience logical
+#' @field ucs_deletion logical
 #'
 #' @returns An RLCS Object with a set of hyperparameters for LCS Training.
 #' @export
@@ -33,7 +35,9 @@ RLCS_hyperparameters <- setRefClass(
                 deletion_threshold = "numeric",
                 max_pop_size = "numeric",
                 specify = "numeric",
-                max_encoding_bits = "numeric"
+                max_encoding_bits = "numeric",
+                keep_min_experience = "logical",
+                ucs_deletion = "logical"
   ),
   methods = list(
     initialize = function(wildcard_prob = 0.2,
@@ -43,7 +47,9 @@ RLCS_hyperparameters <- setRefClass(
                           deletion_threshold = 0.75,
                           max_pop_size = 10000,
                           specify = 0,
-                          max_encoding_bits = 0) {
+                          max_encoding_bits = 0,
+                          keep_min_experience = FALSE,
+                          ucs_deletion = FALSE) {
       ## A tryCatch here would be perfect to control for invalid input.
 
       is_valid_probability_number <- function(t_num) {
@@ -87,6 +93,12 @@ RLCS_hyperparameters <- setRefClass(
 
       if(is.numeric(specify) && specify %in% c(0,1)) {
         .self$specify <- specify
+      }
+      if(is.logical(keep_min_experience)) {
+        .self$keep_min_experience <- keep_min_experience
+      }
+      if(is.logical(ucs_deletion)) {
+        .self$ucs_deletion <- ucs_deletion
       }
     },
 
@@ -132,6 +144,14 @@ RLCS_hyperparameters <- setRefClass(
 
     get_max_encoding_bits = function() {
       .self$max_encoding_bits
+    },
+
+    get_keep_min_experience = function() {
+      .self$keep_min_experience
+    },
+
+    get_ucs_deletion = function() {
+      .self$ucs_deletion
     }
   )
 )

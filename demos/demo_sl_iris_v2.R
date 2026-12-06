@@ -20,20 +20,6 @@ test_environment <- iris[-train_set,]
 
 class_col <- 5
 
-# ## The dataset needs encoding for RLCS input compatibility
-# ## NOT part of the LCS Algorithm per-se, provided only for demo!
-# rosetta_iris <- rlcs_rosetta_stone(train_environment,
-#                                    class_col=class_col,
-#                                    max_bits = max_bits)
-# # head(rosetta_iris$model, n=3)
-# rosetta_iris$vals <- NULL
-# rosetta_iris$model <- rosetta_iris$model[, c("state", "class")]
-#
-# ## Encode on training only:
-# train_environment <- cbind(train_environment, rosetta_iris$model)
-# nrow(train_environment)
-# nchar(train_environment$state[1])
-
 ## Hyperparameters are key for performance of RLCS:
 iris_hyperparameters <- RLCS_hyperparameters(
   wildcard_prob = 0.6, ## Probability that covering will choose a wildcard char
@@ -50,10 +36,7 @@ iris_hyperparameters <- RLCS_hyperparameters(
 
 ## Doubling process with intermediate cleanup
 t_start <- Sys.time()
-# profvis::profvis(
-#   rlcs_train_sl(train_environment,
-#                 iris_hyperparameters)
-# )
+
 ## This here is the training. That's all there is to it!
 iris_classifier <- rlcs_train_sl(train_environment,
                                  iris_hyperparameters,
@@ -124,7 +107,9 @@ cleaner_iris_classifier <- rlcs_simplify_pop(iris_classifier, encoded_train_envi
 print(cleaner_iris_classifier)
 plot(cleaner_iris_classifier)
 
-test_environment <- iris[-train_set,] ## Predict will encode based on training data...
+test_environment$predicted <- NULL ## Let's clean up the test environment
+## Or equivalent:
+# test_environment <- iris[-train_set,] ## Predict will encode based on training data...
 test_environment$predicted <- rlcs_predict_sl(test_environment, cleaner_iris_classifier, verbose=F)
 
 table(test_environment[, c("Species", "predicted")])
@@ -148,7 +133,9 @@ iris_hyperparameters <- RLCS_hyperparameters(
   deletion_trigger = 50, ## Number of epochs in between subsumption & deletion
   deletion_threshold = 0.95,
   max_pop_size = 3000,
-  max_encoding_bits = 6
+  max_encoding_bits = 6,
+  keep_min_experience = TRUE, ## Helps avoid deleting young inexperienced rules too early
+  ucs_deletion = TRUE ## Applies deletion at each turn.
 )
 t_start <- Sys.time()
 set.seed(1234) ## Only for "reproducibility", as the algorithm is stochastic
@@ -159,10 +146,7 @@ test_environment <- iris[-train_set,]
 
 iris_classifier2 <- rlcs_train_sl(train_environment,
                                  iris_hyperparameters,
-                                 class_col = class_col
-                                 , keep_min_experience = TRUE
-                                 , ucs_deletion = TRUE
-                                 )
+                                 class_col = class_col)
 t_end <- Sys.time()
 print(t_end - t_start) ## Training Runtime.
 

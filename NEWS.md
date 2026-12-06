@@ -21,6 +21,7 @@ However this is not necessarily an issue for already binary encoded stated, e.g.
 All in all, code is now slightly cleaner.
 The max_encoding_bits of the RLCS_Hyperparameters() class now will dictate whether the user expects data requires encoding and with up-to how many bits per variable.
 If left to default, we accept (but validate) input data has a class and a state column, where the state column is in binary string format.
+Finally, some calling parameters have been moved to "RLCS_Hyperparameters()" object, so as to simplify default calls to training, and facilitate grid search of hyperparameters.
 
 ## v0.2.5
 

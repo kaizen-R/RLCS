@@ -40,6 +40,10 @@ probability of each bit to be mutated.}
 \item{\code{specify}}{numeric.}
 
 \item{\code{max_encoding_bits}}{numeric.}
+
+\item{\code{keep_min_experience}}{numeric.}
+
+\item{\code{ucs_deletion}}{numeric.}
 }}
 
 

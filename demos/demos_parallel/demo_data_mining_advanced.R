@@ -63,8 +63,8 @@ print(paste("Parallel runtime:", t_stop_parallel-t_start_parallel))
 
 t_start_parallel <- Sys.time()
 rlcs_model_split <- rlcs_train_sl_horizontal_split(demo_env,
-                                                           demo_params_split,
-                                                           n_agents=run_par_count)
+                                                   demo_params_split,
+                                                   n_agents=run_par_count)
 t_stop_parallel <- Sys.time()
 print(paste("Parallel runtime (split):", t_stop_parallel-t_start_parallel))
 stopCluster(cluster) ## Don't forget that :)

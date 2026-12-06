@@ -17,8 +17,7 @@ rlcs_train_sl_parallel_search_space(
   second_evolution_run_params = NULL,
   max_pop_size_parallel = 10000,
   use_gpu = F,
-  perfect_pop = NULL,
-  keep_min_experience = FALSE
+  perfect_pop = NULL
 )
 }
 \arguments{
@@ -60,8 +59,6 @@ Applies as last step: additional deletion to contain population sizes after merg
 Otherwise goes back to CPU (and is slower than not enabling the GPU option in the first place).}
 
 \item{perfect_pop}{If set, uses a "best rule set" to help visualize progress of the training}
-
-\item{keep_min_experience}{If set, subsumption does not delete rules that haven't had time to learn enough.}
 }
 \value{
 An \R \code{RLCS Model} containing the proposed model, made of several classifiers.

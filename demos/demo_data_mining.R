@@ -68,12 +68,12 @@ demo_params <- RLCS_hyperparameters(
   n_epochs = 20,
   deletion_trigger = 10,
   deletion_threshold = 0.95,
-  max_pop_size = 1000)
+  max_pop_size = 1000,
+  keep_min_experience = TRUE,
+  ucs_deletion = TRUE)
 
 t_start <- Sys.time()
-rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params
-                              , keep_min_experience = TRUE
-                              , ucs_deletion = TRUE)
+rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params)
 # rlcs_model1b <- rlcs_train_sl_ucs_s(demo_env1b, demo_params)
 cat('execution time for data mining:', Sys.time()-t_start, '\n')
 print(rlcs_model1b)
@@ -118,7 +118,9 @@ demo_params <- RLCS_hyperparameters(
   wildcard_prob = 0.5,
   n_epochs = 400,
   deletion_trigger = 100,
-  deletion_threshold = 0.85)
+  deletion_threshold = 0.85,
+  keep_min_experience = TRUE,
+  ucs_deletion = TRUE)
 
 demo_env3 <- rlcs_mux6()
 
@@ -139,9 +141,7 @@ mux_6_perfect <- data.frame(rules = c("000###", "001###",
                             classes = c(0,1,1,0,0,1,0,1))
 
 rlcs_model3 <- rlcs_train_sl(demo_env3, demo_params,
-                             perfect_pop = mux_6_perfect
-                             , keep_min_experience = TRUE
-                             , ucs_deletion = TRUE)
+                             perfect_pop = mux_6_perfect)
 rlcs_visualize_tracker(rlcs_model3)
 
 
