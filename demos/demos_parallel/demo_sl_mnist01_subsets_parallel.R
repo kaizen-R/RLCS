@@ -194,8 +194,6 @@ mnist_hyperparameters <- RLCS_hyperparameters(
   wildcard_prob = .4,
   rd_trigger = 20,
   mutation_probability = .1,
-  ## parents_selection_mode,
-  tournament_pressure = 5,
   n_epochs = 200,
   deletion_trigger = 40,
   deletion_threshold = .9

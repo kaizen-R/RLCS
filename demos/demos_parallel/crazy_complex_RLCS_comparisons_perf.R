@@ -57,7 +57,7 @@ iris_hyperparameters <- RLCS_hyperparameters(
   rd_trigger = 20, ## Smaller means more rules generated through GA tournament
   mutation_probability = 0.1,
   parents_selection_mode <- "tournament",
-  tournament_pressure = 8,
+  tournament_pressure = .6,
   ## Most important parameters to vary so far:
   n_epochs = 400, ## Epochs to repeat process on train set
   deletion_trigger = 100, ## Number of epochs in between subsumption & deletion
@@ -71,7 +71,7 @@ iris_hyperparameters_2 <- RLCS_hyperparameters(
   rd_trigger = 25, ## Smaller means more rules generated through GA tournament
   mutation_probability = 0.05,
   parents_selection_mode <- "tournament",
-  tournament_pressure = 5,
+  tournament_pressure = .4,
   ## Most important parameters to vary so far:
   n_epochs = 80, ## Epochs to repeat process on train set
   deletion_trigger = 20, ## Number of epochs in between subsumption & deletion

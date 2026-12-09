@@ -20,19 +20,19 @@ demo_params <- RLCS_hyperparameters(
   rd_trigger = 20,
   mutation_probability = .2,
   parents_selection_mode = "tournament", ## Currently the only option, optional
-  tournament_pressure = 8,
-  n_epochs = 100,
-  deletion_trigger = 25,
+  tournament_pressure = 0.5, ## New in v0.2.7: Tournament pressure is set to 0..1 range for proportion of correct set
+  n_epochs = 40,
+  deletion_trigger = 2,
   deletion_threshold = 0.95,
-  max_pop_size = 80,
+  max_pop_size = 50,
   max_encoding_bits = 0 ## The default: 0 means no encoding necessary.
+  , keep_min_experience = TRUE
+  , ucs_deletion = TRUE ## New in v0.2.4. But careful with Max Pop Size!
+  , cs_subsumption = TRUE ## New in v0.2.7 Applies subsumption to Correct Set before calling GA...
   )
 
 ## Train an RLCS model with some specific hyperparameters
 rlcs_model1 <- rlcs_train_sl(demo_env1, demo_params)
-
-## WIP v0.2.2, UCS alignement for better validation, in testing for now:
-# rlcs_model1 <- rlcs_train_sl_ucs_s(demo_env1, demo_params)
 
 print(rlcs_model1)
 plot(rlcs_model1)
@@ -40,12 +40,14 @@ plot(rlcs_model1)
 ## Better visualization of evolution process towards perfect ruleset
 perfect_rules <- data.frame(rules = c("###0#", "###1#"),
                             classes=c("1", "0"))
-rlcs_model1 <- rlcs_train_sl(demo_env1, demo_params
-                             , perfect_pop = perfect_rules)
-rlcs_visualize_tracker(rlcs_model1)
+# for(i in 1:100) {
+#   rlcs_model1 <- rlcs_train_sl(demo_env1, demo_params
+#                                , perfect_pop = perfect_rules)
+#   # print(rlcs_model1)
+#   # plot(rlcs_model1)
+#   rlcs_visualize_tracker(rlcs_model1)
+# }
 
-print(rlcs_model1)
-plot(rlcs_model1)
 
 ## Which rule of the model would match the following "state"?
 get_match_set("00101", rlcs_model1)
@@ -64,13 +66,12 @@ demo_params <- RLCS_hyperparameters(
   wildcard_prob = .2,
   rd_trigger = 20,
   mutation_probability = .2,
-  tournament_pressure = 8,
-  n_epochs = 20,
-  deletion_trigger = 10,
+  n_epochs = 6,
+  deletion_trigger = 2,
   deletion_threshold = 0.95,
-  max_pop_size = 1000,
-  keep_min_experience = TRUE,
-  ucs_deletion = TRUE)
+  max_pop_size = 600,
+  keep_min_experience = TRUE
+  )
 
 t_start <- Sys.time()
 rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params)
@@ -79,12 +80,13 @@ cat('execution time for data mining:', Sys.time()-t_start, '\n')
 print(rlcs_model1b)
 plot(rlcs_model1b)
 
-## New v0.2.4 visual: Careful: Slows down the process!
-perfect_rules <- data.frame(rules = c('###0######', '###1######'),
-                            classes=c("1", "0"))
-rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params
-                              , perfect_pop = perfect_rules)
-rlcs_visualize_tracker(rlcs_model1b)
+# ## New v0.2.4 visual: Careful: Slows down the process!
+# perfect_rules <- data.frame(rules = c('###0######', '###1######'),
+#                             classes=c("1", "0"))
+# rlcs_model1b <- rlcs_train_sl(demo_env1b, demo_params
+#                               , perfect_pop = perfect_rules)
+# print(rlcs_model1b); plot(rlcs_model1b)
+# rlcs_visualize_tracker(rlcs_model1b)
 
 ## Let's try another, different example:
 demo_env2 <- rlcs_demo_secret2()
@@ -103,7 +105,6 @@ demo_params <- RLCS_hyperparameters(
   wildcard_prob = .5,
   rd_trigger = 20,
   mutation_probability = .08,
-  tournament_pressure = 5,
   n_epochs = 120,
   deletion_trigger = 30,
   deletion_threshold = 0.6,
@@ -117,10 +118,12 @@ plot(rlcs_model2)
 demo_params <- RLCS_hyperparameters(
   wildcard_prob = 0.5,
   n_epochs = 400,
-  deletion_trigger = 100,
-  deletion_threshold = 0.85,
-  keep_min_experience = TRUE,
-  ucs_deletion = TRUE)
+  deletion_trigger = 50,
+  deletion_threshold = 0.99
+  , max_pop_size = 300
+  , keep_min_experience = TRUE,
+  , ucs_deletion = TRUE
+  )
 
 demo_env3 <- rlcs_mux6()
 
@@ -152,20 +155,27 @@ rlcs_visualize_tracker(rlcs_model3)
 
 ## Last example - Much SLOWER even, and as always, non-deterministic:
 demo_params <- RLCS_hyperparameters(
-  wildcard_prob = .6,
+  wildcard_prob = .5,
   rd_trigger = 25,
-  mutation_probability = .1,
-  tournament_pressure = 8,
-  n_epochs = 50,
-  deletion_trigger = 10,
-  deletion_threshold = 0.9,
-  max_pop_size = 3000)
+  mutation_probability = .04,
+  n_epochs = 20,
+  deletion_trigger = 4,
+  deletion_threshold = 0.99,
+  max_pop_size = 1000
+  , keep_min_experience = TRUE
+  , ucs_deletion = TRUE
+  )
 
 demo_env4 <- rlcs_mux11()
+t_start <- Sys.time()
 rlcs_model4 <- rlcs_train_sl(demo_env4, demo_params)
-
-print(rlcs_model4)
+print(Sys.time()-t_start)
+# print(rlcs_model4)
 plot(rlcs_model4)
+
+demo_env4$predicted <- rlcs_predict_sl(demo_env4, rlcs_model4)
+with(demo_env4, table(class, predicted))
+
 cleaner_rlcs_model4 <- rlcs_simplify_pop(rlcs_model4, demo_env4)
 print(cleaner_rlcs_model4)
 plot(cleaner_rlcs_model4)

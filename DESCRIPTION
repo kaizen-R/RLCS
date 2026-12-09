@@ -1,7 +1,7 @@
 Package: RLCS
 Type: Package
 Title: Learning Classifier System for Binary Input Strings
-Version: 0.2.6
+Version: 0.2.7
 Authors@R: c(
     person(
       "Nicolas", "Leconte-Demarsy",
@@ -22,7 +22,7 @@ Description: A rather simple implementation of J. H. Holland's "Learning Classif
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
-Imports: Rcpp (>= 1.0.14),methods (>= 4.4.0),dplyr (>= 1.2)
+Imports: Rcpp (>= 1.0.14),methods (>= 4.4.0),dplyr (>= 1.2),rpart (>= 4.1)
 LinkingTo: Rcpp
 Suggests: 
     testthat (>= 3.0.0),foreach (>= 1.5.2),doParallel (>= 1.0.17),torch (>= 0.9.0),plyr (>= 1.8.9)

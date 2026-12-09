@@ -25,25 +25,29 @@ The smaller this number, the more often new rules are generated}
 \item{\code{mutation_probability}}{numeric. For each new rule generated, what's the
 probability of each bit to be mutated.}
 
-\item{\code{parents_selection_mode}}{character.}
+\item{\code{parents_selection_mode}}{character. Defaults to tournament. Only valid method right now.}
 
 \item{\code{tournament_pressure}}{numeric.}
 
-\item{\code{n_epochs}}{numeric.}
+\item{\code{n_epochs}}{numeric. Must be a multiple of deletion trigger!!}
 
 \item{\code{deletion_trigger}}{numeric.}
 
-\item{\code{deletion_threshold}}{numeric.}
+\item{\code{deletion_threshold}}{numeric. Accuracy threshold at which subsumption keeps rules.}
 
-\item{\code{max_pop_size}}{numeric.}
+\item{\code{max_pop_size}}{numeric. Max number of rules that survive deletion.}
 
 \item{\code{specify}}{numeric.}
 
-\item{\code{max_encoding_bits}}{numeric.}
+\item{\code{max_encoding_bits}}{numeric. If 0, no encoding, assume pre-encoded input data. Otherwise, integer value in 1..6 range.}
 
-\item{\code{keep_min_experience}}{logical}
+\item{\code{keep_min_experience}}{logical.}
 
-\item{\code{ucs_deletion}}{logical}
+\item{\code{ucs_deletion}}{logical.}
+
+\item{\code{cs_subsumption}}{logical. Whether to apply subsumption in Correct Set before GA. Defaults to FALSE.}
+
+\item{\code{encoding_method}}{character.}
 }}
 
 

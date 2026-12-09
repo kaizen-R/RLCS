@@ -5,6 +5,10 @@
   env$lcs$correct_counts[correct_set] <- env$lcs$correct_counts[correct_set] + 1
 }
 
+.mean_match_count_env3 <- function(env, data_set) {
+  min(env$lcs$match_counts[data_set])
+}
+
 .min_correct_count_env3 <- function(env, correct_set) {
   min(env$lcs$correct_counts[correct_set])
 }
@@ -22,8 +26,7 @@
       # browser()
       position_dup <- which(duplicated(env$lcs$condition_strings[correct_set]))
       dup_rules <- which(env$lcs$condition_strings[correct_set] %in% env$lcs$condition_strings[correct_set][position_dup])
-      print("Duplicated rules!")
-      print(dup_rules)
+      cat('\n', "Duplicated rules!", dup_rules, '\n')
     }
 
 
@@ -185,30 +188,47 @@
 
 
 ## Another key function here.
-.apply_subsumption_whole_pop_sl <- function(env, deletion_limit = .6, max_pop_size = 10000, final_iteration = FALSE, specify = 0) {
+.apply_subsumption_whole_pop_sl <- function(env, deletion_limit = .6, max_pop_size = 10000, final_iteration = FALSE, specify = 0, correct_set = NULL) {
 
   # Sys.sleep(0.001)
   if(is.null(env$lcs)) return(NULL)
   if(!any(env$lcs$numerosities > 0)) return(NULL) ## Nothing to sort...
 
-  .apply_deletion_no_threshold_env3(env)
-  .lcs_best_sort_sl_env3(env, specify)
+  # .apply_deletion_no_threshold_env3(env)
+  # .lcs_best_sort_sl_env3(env, specify)
+  # # browser()
+  # useful_pos <- which(env$lcs$numerosities > 0)
+
+  if(is.null(correct_set)) {
+    .apply_deletion_no_threshold_env3(env)
+    .lcs_best_sort_sl_env3(env, specify)
+
+    useful_pos <- which(env$lcs$numerosities > 0 & env$lcs$match_counts > 20)
+  }
+  else {## New in v0.2.7
+    useful_pos <- correct_set[which(env$lcs$numerosities[correct_set] > 0 & env$lcs$match_counts[correct_set] > 20)]
+    # print(env$lcs$condition_strings[useful_pos])
+    # print(env$lcs$actions[correct_set])
+    # print("*")
+    # browser()
+    # if(length(useful_pos) > 1) print("Doing Correct Set subsumption")
+  }
 
   ## Within this function in this case :)
   t_labs <- env$lcs$actions
 
-  # browser()
-  useful_pos <- which(env$lcs$numerosities > 0)
+
 
   if(length(useful_pos) < 2) {
-    print("Not enough valid population to run subsumption")
+    # print("Not enough valid population to run subsumption")
     return(NULL)
   }
 
   subsumers_list <- list()
+  pop_to_delete <- NULL
 
   for(t_pos in useful_pos[1:(length(useful_pos)-1)]) { ## If this all works, will move it to C++...
-    if(env$lcs$match_counts[t_pos] <= 20) next ## skip this subsumer as it is not old enough
+    # if(env$lcs$match_counts[t_pos] <= 20) next ## skip this subsumer as it is not old enough
     ## For comparisons:
     rest_pos <- useful_pos[which(useful_pos > t_pos)] ## Careful, we don't want relative positions here!
     rest_t_matrices_zeros <- env$lcs$matrix_match_0s[rest_pos,]
@@ -234,8 +254,8 @@
         pop_to_delete <- which(
           ((subsumer_must_match_zeros+subsumer_must_match_ones) == env$lcs$lengths_fixed_bits[t_pos]) &
             (subsumed_must_be_different_zero+subsumed_must_be_different_one == 0) &
-            (t_labs[rest_pos] == t_labs[t_pos]) &
-            env$lcs$match_counts[rest_pos] > 20 ## Still keeping new rules untouched
+            (t_labs[rest_pos] == t_labs[t_pos]) #&
+            # env$lcs$match_counts[rest_pos] > 20 ## Still keeping new rules untouched
         )
     } else {
 
@@ -251,7 +271,12 @@
 
     ## Return positions to be deleted from population
     if(!is.null(pop_to_delete) && length(pop_to_delete) > 0) {
-      subsumers_list[[length(subsumers_list)+1]] <- (pop_to_delete + t_pos) ## Optimization. POSITIONS
+      # if(!is.null(correct_set))
+      #   subsumers_list[[length(subsumers_list)+1]] <- rest_pos[pop_to_delete] ## Optimization. POSITIONS
+      # else
+        # subsumers_list[[length(subsumers_list)+1]] <- t_pos + pop_to_delete ## Optimization. POSITIONS
+        subsumers_list[[length(subsumers_list)+1]] <- rest_pos[pop_to_delete] ## Optimization. POSITIONS
+      # subsumers_list[[length(subsumers_list)+1]] <- (pop_to_delete + t_pos) ## Optimization. POSITIONS
     } else {
       subsumers_list[[length(subsumers_list)+1]] <- NA
     }
@@ -260,12 +285,47 @@
   # subsumers_positions <- which(!is.na(subsumers_list))
   subsumers_positions <- which(!is.na(subsumers_list))
   if(length(subsumers_positions) > 0) {
+
+    # ## DEBUG
+    # temp_lcs <- NULL
+    # if(!is.null(env$lcs$perfect_pop))
+    #   if(any(env$lcs$condition_strings[subsumers_positions] %in% env$lcs$perfect_pop$rules))
+    #     temp_lcs <- env$lcs
+
+
+
+
     env$lcs$numerosities[subsumers_positions] <- vapply(subsumers_positions, \(i) {
       env$lcs$numerosities[i] + length(subsumers_list[[i]])
     }, numeric(1)) ## Go this just once!
 
-    pop_to_delete <- unique(unlist(subsumers_list)) ## Reduce operations
+    pop_to_delete <- unique(unlist(subsumers_list[subsumers_positions])) ## Reduce operations
+
+    # ## DEBUG
+    # if(!is.null(temp_lcs)) {
+    #   cat('\n --- In subsumption. Found perfect rule(s)\n');
+    #   print(useful_pos)
+    #   print(env$lcs$condition_strings[useful_pos])
+    #   print(pop_to_delete)
+    #   print(env$lcs$condition_strings[pop_to_delete])
+    #   print(env$lcs$numerosities[pop_to_delete])
+    #   print(print(temp_lcs))
+    #   print(print(env$lcs))
+    #   # browser()
+    # }
+
+    if(!is.null(env$lcs$perfect_pop)) env$lcs$quality_tracker$were_subsumed[env$train_count] <- length(pop_to_delete)
+
+    if(!is.null(correct_set)) {
+      # if(!is.null(pop_to_delete)) {
+      #   ## CAN BREAK: If deletion removed something by deletion, and yet appear in pop_to_delete...
+      #   pop_to_delete <- pop_to_delete[which(env$lcs$match_counts[pop_to_delete] > 20)]
+      # }
+      return(pop_to_delete) ## new in v0.2.7
+    }
+
     env$lcs$numerosities[pop_to_delete] <- 0 ## Go this just once!
+
   }
 
   ## New, to be reviewed: If I keep working with numerosities > 0, deletion is not useful:
@@ -275,11 +335,16 @@
                          max_pop_size = max_pop_size,
                          final_iteration)
   } else {
+    # print(final_iteration)
     .apply_deletion_sl_env(env,
                            deletion_limit = deletion_limit,
                            max_pop_size = max_pop_size,
                            final_iteration)
   }
+
+  # if(!is.null(correct_set)) {
+  #   return(pop_to_delete) ## new in v0.2.7
+  # }
 }
 
 
@@ -329,75 +394,11 @@
 
     to_delete <- sample(candidates_for_removal, n_to_delete, replace = FALSE)
     env$lcs$numerosities[to_delete] <- env$lcs$numerosities[to_delete] - 1
+    if(!is.null(env$lcs$perfect_pop)) env$lcs$quality_tracker$was_deletion_step[env$train_count] <- n_to_delete
+    # n_to_delete <- n_to_delete - 1
   }
 
   .apply_deletion_no_threshold_env3(env)
-}
-
-
-
-
-
-.apply_subsumption_whole_pop_ucs_sl <- function(env,deletion_limit = .6, max_pop_size = 10000) {
-
-  if(is.null(env$lcs)) return(NULL)
-  if(!any(env$lcs$numerosities > 0)) return(NULL) ## Nothing to sort...
-
-  .apply_deletion_no_threshold_env3(env)
-  .lcs_best_sort_sl_ucs_env3(env)
-
-  ## Within this function in this case :)
-  t_labs <- env$lcs$actions
-
-  useful_pos <- which(env$lcs$numerosities > 0)
-  if(length(useful_pos) < 2) {
-    print("Not enough valid population to run subsumption")
-    return(NULL)
-  }
-
-  subsumers_list <- list()
-
-  for(t_pos in useful_pos[1:(length(useful_pos)-1)]) { ## If this all works, will move it to C++...
-    ## For comparisons:
-    rest_pos <- useful_pos[which(useful_pos > t_pos)] ## Careful, we don't want relative positions here!
-    rest_t_matrices_zeros <- env$lcs$matrix_match_0s[rest_pos,]
-    rest_t_matrices_ones <- env$lcs$matrix_match_1s[rest_pos,]
-
-    ## Remember the rules are sorted by accuracy and generality already!
-    subsumer_must_match_zeros <- rest_t_matrices_zeros  %*% env$lcs$matrix_match_0s[t_pos, ]
-    subsumer_must_match_ones <- rest_t_matrices_ones  %*% env$lcs$matrix_match_1s[t_pos, ]
-
-    subsumed_must_be_different_zero <-  rest_t_matrices_zeros %*%  env$lcs$matrix_match_1s[t_pos, ]
-    subsumed_must_be_different_one <- rest_t_matrices_ones %*% env$lcs$matrix_match_0s[t_pos, ]
-
-    pop_to_delete <- which(
-      ((subsumer_must_match_zeros+subsumer_must_match_ones) == env$lcs$lengths_fixed_bits[t_pos]) &
-        (subsumed_must_be_different_zero+subsumed_must_be_different_one == 0) &
-        (t_labs[rest_pos] == t_labs[t_pos])
-    )
-
-    ## Return positions to be deleted from population
-    if(!is.null(pop_to_delete) && length(pop_to_delete) > 0) {
-      subsumers_list[[length(subsumers_list)+1]] <- (pop_to_delete + t_pos) ## Optimization. POSITIONS
-    } else {
-      subsumers_list[[length(subsumers_list)+1]] <- NA
-    }
-  }
-
-  # subsumers_positions <- which(!is.na(subsumers_list))
-  subsumers_positions <- which(!is.na(subsumers_list))
-  if(length(subsumers_positions)>0) {
-    env$lcs$numerosities[subsumers_positions] <- vapply(subsumers_positions, \(i) {
-      env$lcs$numerosities[i] + length(subsumers_list[[i]])
-    }, numeric(1)) ## Go this just once!
-
-    pop_to_delete <- unique(unlist(subsumers_list)) ## Reduce operations
-    env$lcs$numerosities[pop_to_delete] <- 0 ## Go this just once!
-  }
-  ## New, to be reviewed: If I keep working with numerosities > 0, deletion is not useful:
-  .apply_deletion_sl_env(env,
-                         deletion_limit = deletion_limit,
-                         max_pop_size = max_pop_size)
 }
 
 .validate_SL_train_df <- function(train_env_df) {
@@ -545,44 +546,46 @@ rlcs_simplify_pop <- function(rlcs_obj, train_df) {
 #' rlcs_visualize_tracker(rlcs_model1)
 #'
 rlcs_visualize_tracker <- function(rlcs_model) {
-  par(mfrow = c(1,2))
-  if(requireNamespace("plyr", quietly=T)) {
-    quality_tracker <- plyr::rbind.fill(lapply(rlcs_model$quality_tracker, \(x)
-                                               data.frame(iteration = x$iteration,
-                                                          accurate_rules = x$accurate_rules,
-                                                          perfect_rules = x$perfect_rules)))
-  } else {
-    quality_tracker <- NULL
-    quality_tracker <- data.frame(iteration = rlcs_model$quality_tracker[[1]]$iteration,
-                                  accurate_rules = rlcs_model$quality_tracker[[1]]$accurate_rules,
-                                  perfect_rules = rlcs_model$quality_tracker[[1]]$perfect_rules)
-    for(i in 2:length(rlcs_model$quality_tracker)) {
-      quality_tracker <- rbind(quality_tracker,
-                               data.frame(iteration = rlcs_model$quality_tracker[[i]]$iteration,
-                                    accurate_rules = rlcs_model$quality_tracker[[i]]$accurate_rules,
-                                    perfect_rules = rlcs_model$quality_tracker[[i]]$perfect_rules)
-      )
-    }
+  par(mfrow = c(2,3))
+  quality_tracker <- rlcs_model$quality_tracker
 
-  }
-  print(quality_tracker)
+  # print(quality_tracker)
   plot(quality_tracker$accurate_rules ~ quality_tracker$iteration,
        main="N of Rules with Accuracy == 1",
        xlab = "iteration", ylab="number of rules")
   best_first_found <- min(quality_tracker$iteration[quality_tracker$perfect_rules == nrow(rlcs_model$perfect_pop)])
+  print(best_first_found)
 
   plot(quality_tracker$perfect_rules ~ quality_tracker$iteration,
        main="N of Rules matching perfect ruleset",
        xlab = paste("iteration (first best:", best_first_found, ")"), ylab="number of rules")
   abline(v = best_first_found, col="red")
-  print(best_first_found)
+
+  plot(log(quality_tracker$were_subsumed) ~ quality_tracker$iteration,
+       main="# of rules subsumed",
+       xlab = paste("iteration"), ylab="number of rules")
+  abline(v = best_first_found, col="red")
+
+  plot(quality_tracker$was_coverage_step ~ quality_tracker$iteration,
+       main="Steps with Coverage",
+       xlab = paste("iteration"), ylab="was a coverage_step?")
+  abline(v = best_first_found, col="red")
+
+
+  plot(quality_tracker$was_ga_step ~ quality_tracker$iteration,
+       main="Steps with GA Additions",
+       xlab = paste("iteration"), ylab="was a ga step?")
+  abline(v = best_first_found, col="red")
+
+  plot(quality_tracker$was_deletion_step ~ quality_tracker$iteration,
+       main="Steps with UCS Deletion",
+       xlab = paste("iteration"), ylab="# Rules deleted (i.e. numerosity)?")
+  abline(v = best_first_found, col="red")
+
+
   par(mfrow=c(1,1))
   best_first_found
 }
-
-
-
-
 
 
 
@@ -632,6 +635,9 @@ rlcs_visualize_tracker <- function(rlcs_model) {
   #   browser()
   # }
 
+  # .lcs_best_sort_sl_env3(env, run_params$get_specify()) ## New in v0.2.7.
+  # ## For some cases where sort is needed...
+
   # browser()
   match_set <- .get_match_set_mat_env3(t_instance_vec, env)
   # print("Match set")
@@ -652,8 +658,12 @@ rlcs_visualize_tracker <- function(rlcs_model) {
         .add_valid_rule_to_lcs_env_mat(env, cover_rule,
                                    t_instance_class,
                                    train_count)
+        if(!is.null(env$lcs$perfect_pop)) env$lcs$quality_tracker$was_coverage_step[train_count] <- 1
       }
     #} ## END TESTING MORE COVERING FOR NEW NICHES
+
+
+
     return(NULL)
   }
 
@@ -669,19 +679,16 @@ rlcs_visualize_tracker <- function(rlcs_model) {
     cover_rule <- .generate_cover_rule_for_unmatched_instance(t_instance_state,
                                                               run_params$get_wildcard_prob())
     if(!is.null(cover_rule)) {
-      # if(any(duplicated(env$lcs$condition_strings[correct_set]))) {
-      #   print(which(duplicated(env$lcs$condition_strings[env$lcs$numerosities > 0])))
-      #   print(env$lcs$condition_strings[env$lcs$numerosities > 0])
-      #   print(env$lcs$actions[env$lcs$numerosities > 0])
-      #   print(env$lcs$accuracies[env$lcs$numerosities > 0])
-      #   browser()
-      # }
-      # print(paste("Null correct set, cover rule", cover_rule))
       .add_valid_rule_to_lcs_env_mat(env, cover_rule, t_instance_class, train_count)
-
+      if(!is.null(env$lcs$perfect_pop)) env$lcs$quality_tracker$was_coverage_step[train_count] <- 1
     }
+
     return(NULL) ## Not convinced about this one here...
   } else {
+
+
+    ## To check: Do I need this to move to under GA: The idea is to call this only when absolutely needed:
+    .update_accuracy_env3(env, match_set) ## This really only needs to happen here
 
     ## Now part of correct set discovery!
     # .inc_correct_count_env3(env, correct_set)
@@ -689,19 +696,40 @@ rlcs_visualize_tracker <- function(rlcs_model) {
     ## *Second* Rule Discovery HAPPENS HERE NOW
     ## Rule discovery happens only AFTER A RULE HAS HAD SOME TIME
 
-    # if(round(.mean_correct_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-    # if(round(.mean_match_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-    # if((.min_correct_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-    # if((.min_correct_count(correct_pop) %% run_params$rd_trigger) == 0) {
-    # if((.min_match_count(correct_pop) %% run_params$get_rd_trigger()) == 0) {
-    if((.min_correct_count_env3(env, correct_set) %% run_params$rd_trigger) == 0) {
+    # if((.min_correct_count_env3(env, correct_set) %% run_params$rd_trigger) == 0) {
+    ## New in v0.2.7: Trigger GA more deterministically...
+    env$lcs$last_ga <- env$lcs$last_ga + 1
+    if(env$lcs$last_ga >= run_params$get_rd_trigger()) {
+      env$lcs$last_ga <- 0
 
-      ## New: Moved: The idea is to call this only when absolutely needed:
-      .update_accuracy_env3(env, match_set) ## This really only needs to happen here
+
+
+
+      # ## new in v0.2.7, could be set outside of GA execution though...
+      remove_from_correct_set <- NULL
+      if(length(correct_set) > 1 & run_params$get_cs_subsumption()) {
+        # print("--*--")
+        # print(correct_set)
+        remove_from_correct_set <- .apply_subsumption_whole_pop_sl(env, deletion_limit = .01, max_pop_size = 1000000, correct_set = correct_set)
+        ## Trick:
+        ## Not actually deleted from population yet!
+        ## To not break orders of population yet...
+        # print(remove_from_correct_set)
+        ## But will not participate in tournament... And will be subsumed later on...
+        if(!is.null(remove_from_correct_set)) {
+          correct_set <- correct_set[-which(correct_set %in% remove_from_correct_set)]
+        }
+        # print(correct_set)
+        # print("**")
+      }
 
       ## The GA, basically, happens here: Cross-over & Mutation:
-      children <- .cross_over_parents_strings_sl_env3(env, correct_set, run_params$get_sel_mode(),
-                                       run_params$get_tournament_pressure(), run_params$get_specify()) |>
+      children <- .cross_over_parents_strings_sl_env3(env,
+                                                      correct_set,
+                                                      run_params$get_sel_mode(),
+                                                      # run_params$get_tournament_pressure(),
+                                                      max(1, round(run_params$get_tournament_pressure()*length(correct_set))),
+                                                      run_params$get_specify()) |>
         sapply(.mutate_condition_string, t_instance_state, run_params$get_mut_prob(), run_params$get_specify())
 
       ## In some cases, we have only one child.
@@ -718,12 +746,20 @@ rlcs_visualize_tracker <- function(rlcs_model) {
                                            child,
                                            t_instance_class,
                                            train_count,
-           ## To be more aligned with UCS, as per v0.2.4:
-           ## Adjust new child's weights based on Parents values, specifically Correct Set Size
+                                           ## To be more aligned with UCS, as per v0.2.4:
+                                           ## Adjust new child's weights based on Parents values, specifically Correct Set Size
                                            cs = mean(env$lcs$cs[env$parents_pos]))
+            if(!is.null(env$lcs$perfect_pop)) env$lcs$quality_tracker$was_ga_step[train_count] <- env$lcs$quality_tracker$was_ga_step[train_count] + 1
           }
         }
       }
+
+      ## New in v0.2.7: Correct set subsumption, population cleanup
+      if(!is.null(remove_from_correct_set)) {
+        env$lcs$numerosities[remove_from_correct_set] <- 0
+        .apply_deletion_no_threshold_env3(env)
+      }
+
     }
   }
 
@@ -735,6 +771,7 @@ rlcs_visualize_tracker <- function(rlcs_model) {
   if(run_params$get_ucs_deletion() & sum(env$lcs$numerosities) > run_params$get_max_pop_size()) {
     .update_pop_accuracy_env3(env)
     .ucs_deletion(env, run_params$get_max_pop_size())
+    # if(!is.null(env$lcs$perfect_pop)) env$lcs$quality_tracker$was_deletion_step[train_count] <- 1
   }
 
 
@@ -758,8 +795,10 @@ rlcs_visualize_tracker <- function(rlcs_model) {
     .update_pop_accuracy_env3(env)
 
     ## Subsumption is too important to skip, for speed reasons.
+
+    ## Keep young rules UNLESS you reached the last iteration:
     final_iteration <- FALSE
-    if(train_count == (size_env*n_epoch))
+    if(train_count == (size_env*run_params$get_n_epochs()))
       final_iteration <- TRUE ## Control for final subsumption
 
     .apply_subsumption_whole_pop_sl(env,
@@ -776,6 +815,10 @@ rlcs_visualize_tracker <- function(rlcs_model) {
   }
   NULL
 }
+
+
+
+
 
 #' Train a Learning Classifier System (LCS).
 #'
@@ -819,10 +862,7 @@ rlcs_train_sl <- function(train_env_df,
                           pre_trained_lcs = NULL,
                           use_gpu = F,
                           perfect_pop = NULL
-                          # ,
-                          # keep_min_experience = FALSE,
-                          # ucs_deletion = FALSE
-                          ) { ## Max bits encoding available right now
+                          ) {
 
 
   rosetta_encoder <- NULL
@@ -835,7 +875,8 @@ rlcs_train_sl <- function(train_env_df,
     orig_data_cols <- (1:ncol(train_env_df))[-class_col]
     rosetta_encoder <- rlcs_rosetta_stone(train_env_df,
                                        class_col=class_col,
-                                       max_bits = run_params$max_encoding_bits)
+                                       max_bits = run_params$max_encoding_bits,
+                                       method = run_params$encoding_method)
     rosetta_encoder$vals <- NULL
     rosetta_encoder$model <- rosetta_encoder$model[, c("state", "class")]
     train_env_df <- rosetta_encoder$model
@@ -865,6 +906,17 @@ rlcs_train_sl <- function(train_env_df,
 
   ## New in v0.2.3: One can track perfect population
   lcs$perfect_pop <- perfect_pop
+  if(!is.null(perfect_pop)) {
+    t_nrows_quality <- run_params$get_n_epochs()*nrow(train_env_df)
+    lcs$quality_tracker <- data.frame(iteration = 1:t_nrows_quality,
+                                      accurate_rules = rep(0, t_nrows_quality) ,
+                                      perfect_rules = rep(0, t_nrows_quality) ,
+                                      was_coverage_step = rep(0, t_nrows_quality),
+                                      was_ga_step = rep(0, t_nrows_quality),
+                                      was_deletion_step = rep(0, t_nrows_quality),
+                                      were_subsumed = rep(0, t_nrows_quality)
+                                      )
+  }
 
 
   ## For torch use:
@@ -897,7 +949,7 @@ rlcs_train_sl <- function(train_env_df,
 
     for(i in 1:size_env) {
       ## Now this part of the algorithm is "necessarily" sequential...
-
+      train_count <- (epoch-1)*size_env+i
       ## Debugging issue with deletion of valid rules
       # temp_lcs <- lcs
       # temp_rule_id <- i
@@ -909,6 +961,7 @@ rlcs_train_sl <- function(train_env_df,
               return(NULL)
             }
           }))
+        temp_lcs <- lcs
       }
 
       # print(environment()$ucs_deletion)
@@ -933,12 +986,10 @@ rlcs_train_sl <- function(train_env_df,
         #   browser()
         # }
 
-        if(((epoch-1)*size_env+i) %% 100 == 0) {
+        # if(((epoch-1)*size_env+i) %% 100 == 0) {
 
-          lcs$quality_tracker[[length(lcs$quality_tracker)+1]] <-
-            list(iteration = (epoch-1)*size_env+i,
-                 accurate_rules = length(which(lcs$accuracies == 1)),
-                 perfect_rules = length(perfect_matches_pos))
+          lcs$quality_tracker[((epoch-1)*size_env+i), "accurate_rules"] <- length(which(lcs$accuracies == 1))
+          lcs$quality_tracker[((epoch-1)*size_env+i), "perfect_rules"] <- length(perfect_matches_pos)
 
           ## Something weird maybe?
           ## This shouldn't happen anymore as we have no duplicates anymore.
@@ -958,11 +1009,12 @@ rlcs_train_sl <- function(train_env_df,
             print(lcs$condition_strings[perfect_matches_pos])
             print(lcs$actions[perfect_matches_pos])
             print(lcs$accuracies[perfect_matches_pos])
+            browser()
             was_found_perfect <- 0
           }
 
 
-        }
+        # }
       }
     }
 
@@ -1497,3 +1549,95 @@ rlcs_train_sl_parallel_search_space <- function(train_env_df, run_params = RLCS_
 }
 
 ####----
+
+
+# .apply_subsumption_whole_pop_ucs_sl <- function(env, deletion_limit = .6, max_pop_size = 10000, correct_set = NULL) {
+#
+#   if(is.null(env$lcs)) return(NULL)
+#   if(!any(env$lcs$numerosities > 0)) return(NULL) ## Nothing to sort...
+#
+#
+#
+#   if(is.null(correct_set)) {
+#     .apply_deletion_no_threshold_env3(env)
+#     .lcs_best_sort_sl_ucs_env3(env)
+#
+#
+#     useful_pos <- which(env$lcs$numerosities > 0)
+#   }
+#   else {## New in v0.2.7
+#     useful_pos <- correct_set
+#     # print(env$lcs$condition_strings[correct_set])
+#     # print(env$lcs$actions[correct_set])
+#     # print("*")
+#     # browser()
+#   }
+#
+#   ## Within this function in this case :)
+#   t_labs <- env$lcs$actions
+#
+#   if(length(useful_pos) < 2) {
+#     print("Not enough valid population to run subsumption")
+#     return(NULL)
+#   }
+#
+#   subsumers_list <- list()
+#   pop_to_delete <- NULL
+#
+#
+#   for(t_pos in useful_pos[1:(length(useful_pos)-1)]) { ## If this all works, will move it to C++...
+#     ## For comparisons:
+#     rest_pos <- useful_pos[which(useful_pos > t_pos)] ## Careful, we don't want relative positions here!
+#     rest_t_matrices_zeros <- env$lcs$matrix_match_0s[rest_pos,]
+#     rest_t_matrices_ones <- env$lcs$matrix_match_1s[rest_pos,]
+#
+#     ## Remember the rules are sorted by accuracy and generality already!
+#     subsumer_must_match_zeros <- rest_t_matrices_zeros  %*% env$lcs$matrix_match_0s[t_pos, ]
+#     subsumer_must_match_ones <- rest_t_matrices_ones  %*% env$lcs$matrix_match_1s[t_pos, ]
+#
+#     subsumed_must_be_different_zero <-  rest_t_matrices_zeros %*%  env$lcs$matrix_match_1s[t_pos, ]
+#     subsumed_must_be_different_one <- rest_t_matrices_ones %*% env$lcs$matrix_match_0s[t_pos, ]
+#
+#     pop_to_delete <- which(
+#       ((subsumer_must_match_zeros+subsumer_must_match_ones) == env$lcs$lengths_fixed_bits[t_pos]) &
+#         (subsumed_must_be_different_zero+subsumed_must_be_different_one == 0) &
+#         (t_labs[rest_pos] == t_labs[t_pos])
+#     )
+#
+#     ## Return positions to be deleted from population
+#     if(!is.null(pop_to_delete) && length(pop_to_delete) > 0) {
+#       if(!is.null(correct_set))
+#         subsumers_list[[length(subsumers_list)+1]] <- rest_pos[pop_to_delete] ## Optimization. POSITIONS
+#       else
+#         subsumers_list[[length(subsumers_list)+1]] <- (pop_to_delete + t_pos) ## Optimization. POSITIONS
+#     } else {
+#       subsumers_list[[length(subsumers_list)+1]] <- NA
+#     }
+#   }
+#
+#   # subsumers_positions <- which(!is.na(subsumers_list))
+#   subsumers_positions <- which(!is.na(subsumers_list))
+#   if(length(subsumers_positions)>0) {
+#     env$lcs$numerosities[subsumers_positions] <- vapply(subsumers_positions, \(i) {
+#       env$lcs$numerosities[i] + length(subsumers_list[[i]])
+#     }, numeric(1)) ## Go this just once!
+#
+#     pop_to_delete <- unique(unlist(subsumers_list)) ## Reduce operations
+#     env$lcs$numerosities[pop_to_delete] <- 0 ## Go this just once!
+#
+#     # cat('\n', train_count, '\n')
+#     if(!is.null(env$lcs$perfect_pop)) env$lcs$quality_tracker$were_subsumed[env$train_count] <- length(pop_to_delete)
+#
+#     if(!is.null(correct_set)) return(pop_to_delete) ## new in v0.2.7
+#   }
+#
+#
+#   ## New, to be reviewed: If I keep working with numerosities > 0, deletion is not useful:
+#   .apply_deletion_sl_env(env,
+#                          deletion_limit = deletion_limit,
+#                          max_pop_size = max_pop_size)
+#
+#
+#
+# }
+## -----

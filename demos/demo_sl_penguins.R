@@ -30,13 +30,13 @@ penguins_hyperparameters <- RLCS_hyperparameters(
   rd_trigger = 25, ## Smaller means more rules generated through GA tournament
   mutation_probability = 0.1,
   parents_selection_mode <- "tournament",
-  tournament_pressure = 8,
+  tournament_pressure = .5,
   ## Most important parameters to vary so far:
   n_epochs = 400, ## Epochs to repeat process on train set
   deletion_trigger = 100, ## Number of epochs in between subsumption & deletion
   deletion_threshold = 0.99,
   max_pop_size = 600,
-  max_encoding_bits = 4
+  max_encoding_bits = 4 ## Introduce regularization, too
 )
 
 
@@ -83,7 +83,7 @@ rosetta_train_environment <- rlcs_rosetta_stone(train_environment,
                                                 max_bits = penguins_hyperparameters$max_encoding_bits)
 encoded_train_environment <- cbind(train_environment,
                                    rosetta_train_environment$model[, c("state", "class")])
-for(example in c(1, 3, 13)) {
+for(example in c(1, 2, 18)) {
   sample_result_set <- reverse_match_set(penguins_classifier,
                                          example,
                                          encoded_train_environment)
@@ -106,7 +106,7 @@ for(example in c(1, 3, 13)) {
 
 rlcs_rosetta_decode_rule(penguins_classifier, 1, rosetta_train_environment)
 encoded_train_environment[as.integer(reverse_match_set(penguins_classifier, 1, encoded_train_environment)), ]
-rlcs_rosetta_decode_rule(penguins_classifier, 3, rosetta_train_environment)
-encoded_train_environment[as.integer(reverse_match_set(penguins_classifier, 3, encoded_train_environment)), ]
-rlcs_rosetta_decode_rule(penguins_classifier, 13, rosetta_train_environment)
-encoded_train_environment[as.integer(reverse_match_set(penguins_classifier, 13, encoded_train_environment)), ]
+rlcs_rosetta_decode_rule(penguins_classifier, 2, rosetta_train_environment)
+encoded_train_environment[as.integer(reverse_match_set(penguins_classifier, 2, encoded_train_environment)), ]
+rlcs_rosetta_decode_rule(penguins_classifier, 18, rosetta_train_environment)
+encoded_train_environment[as.integer(reverse_match_set(penguins_classifier, 18, encoded_train_environment)), ]

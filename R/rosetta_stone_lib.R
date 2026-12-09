@@ -46,6 +46,7 @@
 #' @param input_df A dataframe with numeric or integers columns, and a "class" column
 #' @param class_col The "class" column which is not to be transformed
 #' @param max_bits Max number of bits allowed for variables encoding. Max is 6 bits per variable.
+#' @param method Defaults to "medians". Selects how data column is to be split into ranges, therefore identifying cuts for encoding. Alternative value is "decision_trees".
 #'
 #' @returns a list with a vector of cut values per column, column names and assigned values per entry, per column
 #' @export
@@ -53,7 +54,7 @@
 #' @examples
 #' rlcs_iris <- rlcs_rosetta_stone(iris, class_col=5) ## NOT part of the LCS Algorithm!
 #' head(rlcs_iris$model, n=3)
-rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
+rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6, method="medians") {
 
   input_df <- as.data.frame(input_df)
 
@@ -101,8 +102,9 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
 
     res_sublists <- .split_by_median_to_list(vals_vec, nbits)
     res_sublists_vecs <- which(sapply(1:length(res_sublists), \(i) { (names(res_sublists[i]) == "vec") }))
-    return(list(cut_points = as.numeric(res_sublists[-res_sublists_vecs]),
-                vecs = res_sublists[res_sublists_vecs]))
+    # return(list(cut_points = as.numeric(res_sublists[-res_sublists_vecs]),
+    #             vecs = res_sublists[res_sublists_vecs]))
+    return(as.numeric(res_sublists[-res_sublists_vecs]))
   }
 
   .apply_t_bin_strings <- function(orig_vals, cut_points, t_bin_strings) {
@@ -111,12 +113,56 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
       new_val <- t_bin_strings[1]
 
       x <- as.numeric(x)
+      # cat('locating encoding issue...', x, cut_points, '\n')
       for(next_lim in 1:length(cut_points)) {
         if(x >= cut_points[next_lim]) new_val <- t_bin_strings[next_lim+1]
       }
       new_val
     })
   }
+
+
+
+  ## v0.2.7: New data encoding?
+  ## For information binning into binary strings?
+  ## Original generated with Perplexity support:
+  gray_code <- function(i, w) {
+    g <- bitwXor(i, bitwShiftR(i, 1L))
+    paste(rev(as.integer(intToBits(g))[1:w]), collapse = "")
+  }
+  ## Original generated with Perplexity support:
+  tree_bin_strings <- function(x, y, n_bins = 4,
+                               encoding = c("gray", "onehot", "thermometer", "binary"),
+                               minbucket = 5) {
+    encoding <- match.arg(encoding)
+    # library(rpart)
+    d <- data.frame(x = x, y = y)
+    method <- if (is.factor(y) || is.character(y)) "class" else "anova"
+    if (method == "class") d$y <- factor(d$y)
+
+    fit <- rpart::rpart(y ~ x, data = d, method = method,
+                 control = rpart::rpart.control(cp = 0, minbucket = minbucket,
+                                         maxcompete = 0, maxsurrogate = 0,
+                                         xval = 0, maxdepth = 30))
+    cpt <- fit$cptable
+    fit <- rpart::prune(fit, cp = cpt[max(which(cpt[, "nsplit"] <= n_bins - 1)), "CP"])
+
+    edges <- sort(unique(fit$splits[, "index"]))
+    if(length(edges) < 1) { edges <- median(x) } ## Special case where tree doesn't separate!
+    k <- length(edges) + 1
+    b <- findInterval(x, edges, left.open = TRUE)        # 0..k-1
+    w <- max(1, ceiling(log2(k)))                        # bits needed
+
+    strings <- switch(encoding,
+                      gray        = vapply(b, gray_code, "", w = w),
+                      binary      = vapply(b, function(i) paste(rev(as.integer(intToBits(i))[1:w]), collapse = ""), ""),
+                      onehot      = vapply(b, function(i) { v <- rep("0", k); v[i + 1] <- "1"; paste(v, collapse = "") }, ""),
+                      thermometer = vapply(b, function(i) paste0(strrep("1", i), strrep("0", k - 1 - i)), "")
+    )
+    list(bins = b, strings = strings, edges = edges, width = w)
+  }
+
+
 
   t_res <- list()
   output_df <- NULL
@@ -134,23 +180,43 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
 
     if(is.numeric(x) || is.integer(x)) {
 
-      if(is.factor(input_df[,t_col])) {
+
+      if(is.factor(input_df[,t_col])) { ## For factors, we don't change the approach...
+
+        if(length(unique(x)) > (2^6-1)) stop("The Rosetta Stone functions cannot accept Factor variables with more than 63 levels right now.")
         nbits_Gray <- .split_nbits(c(unique(x), length(unique(x))+1))
-        vecs_cuts <- .extract_cuts_and_sublists(c(unique(x), length(unique(x))+1), min(nbits_Gray, max_bits))
+        # applicable_nbits <- min(nbits_Gray, max_bits)
+        applicable_nbits <- nbits_Gray ## We here assume factors cannot be reduced
+        vecs_cuts <- .extract_cuts_and_sublists(c(unique(x), length(unique(x))+1), applicable_nbits)
       } else {
+
         nbits_Gray <- .split_nbits(unique(x))
-        vecs_cuts <- .extract_cuts_and_sublists(unique(x), min(nbits_Gray, max_bits))
+        applicable_nbits <- min(nbits_Gray, max_bits)
+        if(method == "medians") ## The original RLCS Rosetta Stone encoding approach:
+          vecs_cuts <- .extract_cuts_and_sublists(unique(x), applicable_nbits)
+        else if(method == "decision_trees") {
+          ## for Decision Tree binning approach, we use this instead:
+          res <- tree_bin_strings(x, input_df[,class_col],
+                                  n_bins = 2^applicable_nbits,
+                                  encoding = "gray",
+                                  minbucket = 2) ## We could enforce better min_bucket, but for now...
+          vecs_cuts <- res$edges
+          ## Trick here. I'll need to adapt that for > 6 bits if I ever get there...
+          applicable_nbits <- c(1,2,3,4,5,6)[min(which(c(2,4,8,16,32,64) >= (length(vecs_cuts)+1)))]
+          # browser()
+        }
+
       }
 
 
 
-      t_bin_strings <- .Gray_strings(min(nbits_Gray, max_bits))
+      t_bin_strings <- .Gray_strings(applicable_nbits)
       t_name <- paste0("rlcs_", names(input_df)[t_col])
 
       # if(class(input_df[,t_col]) == "factor") x <- x[1:(length(x)-1)]
       # browser()
-      Gray_vals_final_vec <- .apply_t_bin_strings(x, vecs_cuts$cut_points, t_bin_strings)
-
+      # Gray_vals_final_vec <- .apply_t_bin_strings(x, vecs_cuts$cut_points, t_bin_strings)
+      Gray_vals_final_vec <- .apply_t_bin_strings(x, vecs_cuts, t_bin_strings)
       # browser()
       # unique_Gray_vals_final_vec <- unique(Gray_vals_final_vec)
       # unique_x <- unique(x)
@@ -158,10 +224,11 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
       # unique_Gray_vals_final_vec <- unique_Gray_vals_final_vec[order(unique_x)]
 
       t_res[[length(t_res)+1]] <- list(
-        cuts = vecs_cuts$cut_points,
+        # cuts = vecs_cuts$cut_points,
+        cuts = vecs_cuts,
         vals = Gray_vals_final_vec, #unique_Gray_vals_final_vec,
         name = t_name,
-        nbits = min(nbits_Gray, max_bits),#nbits_Gray,
+        nbits = applicable_nbits,#nbits_Gray,
         factor_vals = ifelse(is.factor(input_df[,t_col]),
                              list(as.factor(unique(c(as.character(input_df[,t_col]), "ZZZZ_RLCS_UNKNOWN")))),
                                               NA)
@@ -189,6 +256,7 @@ rlcs_rosetta_stone <- function(input_df, class_col=1, max_bits=6) {
        model= output_df,
        orig_class_col = class_col,
        max_bits = max_bits,
+       encoding_method = method, ## new in v0.2.7
        vals = lapply(t_res, \(x) x$vals),
        nbits= lapply(t_res, \(x) x$nbits),
        factor_vals = lapply(t_res, \(x) x$factor_vals))
@@ -208,6 +276,7 @@ rlcs_rosetta_stone_recode <- function(input_df, rosetta_stone_obj) {
   # browser()
   class_col <- rosetta_stone_obj$orig_class_col
   max_bits <- rosetta_stone_obj$max_bits
+  method <- rosetta_stone_obj$encoding_method
 
   input_df <- as.data.frame(input_df)
 
@@ -255,6 +324,48 @@ rlcs_rosetta_stone_recode <- function(input_df, rosetta_stone_obj) {
     })
   }
 
+
+
+  ## v0.2.7: New data encoding?
+  ## For information binning into binary strings?
+  ## Original generated with Perplexity support:
+  gray_code <- function(i, w) {
+    g <- bitwXor(i, bitwShiftR(i, 1L))
+    paste(rev(as.integer(intToBits(g))[1:w]), collapse = "")
+  }
+  ## Original generated with Perplexity support:
+  tree_bin_strings <- function(x, y, n_bins = 4,
+                               encoding = c("gray", "onehot", "thermometer", "binary"),
+                               minbucket = 5) {
+    encoding <- match.arg(encoding)
+    # library(rpart)
+    d <- data.frame(x = x, y = y)
+    method <- if (is.factor(y) || is.character(y)) "class" else "anova"
+    if (method == "class") d$y <- factor(d$y)
+
+    fit <- rpart::rpart(y ~ x, data = d, method = method,
+                 control = rpart::rpart.control(cp = 0, minbucket = minbucket,
+                                         maxcompete = 0, maxsurrogate = 0,
+                                         xval = 0, maxdepth = 30))
+    cpt <- fit$cptable
+    fit <- rpart::prune(fit, cp = cpt[max(which(cpt[, "nsplit"] <= n_bins - 1)), "CP"])
+
+    edges <- sort(unique(fit$splits[, "index"]))
+    k <- length(edges) + 1
+    b <- findInterval(x, edges, left.open = TRUE)        # 0..k-1
+    w <- max(1, ceiling(log2(k)))                        # bits needed
+
+    strings <- switch(encoding,
+                      gray        = vapply(b, gray_code, "", w = w),
+                      binary      = vapply(b, function(i) paste(rev(as.integer(intToBits(i))[1:w]), collapse = ""), ""),
+                      onehot      = vapply(b, function(i) { v <- rep("0", k); v[i + 1] <- "1"; paste(v, collapse = "") }, ""),
+                      thermometer = vapply(b, function(i) paste0(strrep("1", i), strrep("0", k - 1 - i)), "")
+    )
+    list(bins = b, strings = strings, edges = edges, width = w)
+  }
+
+
+
   t_res <- list()
   output_df <- NULL
 
@@ -266,7 +377,9 @@ rlcs_rosetta_stone_recode <- function(input_df, rosetta_stone_obj) {
 
     if(is.factor(x)) {
       # browser()
-      unclassed_df[, t_col] <- as.factor(ifelse(x %in% rosetta_stone_obj$factor_vals[[t_col]][[1]], as.character(x), 'ZZZZ_RLCS_UNKNOWN'))
+      unclassed_df[, t_col] <- as.factor(ifelse(x %in% rosetta_stone_obj$factor_vals[[t_col]][[1]],
+                                                as.character(x),
+                                                'ZZZZ_RLCS_UNKNOWN'))
       x <- as.numeric(unclassed_df[, t_col])
     }
 
@@ -284,7 +397,8 @@ rlcs_rosetta_stone_recode <- function(input_df, rosetta_stone_obj) {
         cuts = rosetta_stone_obj$cuts[t_col][[1]],
         vals = Gray_vals_final_vec, #unique_Gray_vals_final_vec,
         name = t_name,
-        nbits = min(nbits_Gray, max_bits),#nbits_Gray,
+        # nbits = min(nbits_Gray, max_bits),#nbits_Gray,
+        nbits = nbits_Gray,
         factor_vals = ifelse(is.factor(unclassed_df[,t_col]), list(unclassed_df[, t_col]), NA)
       )
 

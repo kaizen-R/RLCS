@@ -141,6 +141,7 @@
 
     lcs$numerosities <- numeric(n_entries) ## Default to 0
     lcs$accuracies <- numeric(n_entries) ## numeric
+    # lcs$accuracies <- rep(0.01, n_entries)  ## numeric ## new v0.2.7
 
     ## For RL: Total Reward starts at 5, not at 0:
     lcs$action_counts <- rep(1, n_entries)
@@ -150,6 +151,8 @@
     ## yet.
     lcs$coverage_epoch_correct_count <- rep(1L, n_entries)
 
+    ## When to apply GA (New in v0.2.7)
+    lcs$last_ga <- 0
     ## Now add space to matching matrices
     lcs$matrix_conditions_vecs <- matrix(numeric(condition_length*n_entries), byrow = T, nrow=n_entries)
     lcs$matrix_match_0s <- matrix(numeric(condition_length*n_entries), byrow = T, nrow=n_entries)
@@ -160,11 +163,14 @@
 
     ## New in v0.2.3: Tracking quality progress for known problems:
     lcs$perfect_pop <- NULL
-    lcs$quality_tracker <- list()
-    lcs$quality_tracker[[length(lcs$quality_tracker)+1]] <-
-      list(iteration = 0,
-           accurate_rules = 0,
-           perfect_rules = 0)
+    lcs$quality_tracker <- data.frame(iteration = numeric(),
+                                      accurate_rules = numeric(),
+                                      perfect_rules = numeric(),
+                                      was_coverage_step = numeric(),
+                                      was_ga_step = numeric(),
+                                      was_deletion_step = numeric(),
+                                      were_subsumed = numeric())
+
     lcs <- structure(lcs, class = "rlcs")
     return(lcs)
 }

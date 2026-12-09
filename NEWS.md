@@ -4,12 +4,25 @@
 
 Text encoding for binary input compatible with RLCS for NLP tasks is currently being
 studied and is potentially interesting. More RL work is needed, as right now there
-is no "actual" Policy being worked out, TD, SARSA, Q or otherwise. Actually XCS is not quite an XCS.
+is no "actual" Policy being worked out, TD, SARSA, Q or otherwise. Actually XCS is not quite an XCS, rather still a ZCS.
 Not included in the code itself in current version, although in the works (I maintain a separate WIP folder), 
 are complicated demos and tests for hierarchical setups of multiple connected RLCS models, 
 several performance testing setups (profvis, microbenchmark), tests for NLP 
 applications (data encoding is not easy, as mentioned above), and an example RL setup 
 with RLCS to optimise the RLCS hyperparameters themselves (!).
+
+## v0.2.7
+
+Lots of updates, and lots of bugs, I'm sure, to find. But all tests work, although decoding rules is a bit buggy right now.
+We have a new option for data encoding, using classification trees. First results are promising.
+We have Correct_Set subsumption now. Upon GA call, you can optionally require subsumption only to the Correct set, so as to maintain populations smaller (at the cost of more operations).
+The call of GA is triggered differently, more regularly now, to be made comparable to other implementations.
+The respect of young rules in Subsumption is now better & always enforced, while deletion can still delete you rules.
+Metrics gathered about the RLCS execution can now be much more detailed, to be activated if one knows what a perfect ruleset looks like (while included in the code, no demo is showing how to do this as this is for development purposes for now).
+I have now compared my executions to two other implementations, one in C, one in Python. RLCS is for some reason requiring more iterations, which is something I need to investigate further. But on the other hand, for comparable results with the
+iris demo in the C example code, RLCS is faster and comparable or better classifier. For the Python example on Mux11, I get comparable results if I enforce 3x more iterations, but then I can run at the same overall runtime.
+Which means! If I find why my version requires more iterations, and fix that, I can potentially have a faster implementation than the demos I found out there!
+Not bad for a bit of R code...
 
 ## v0.2.6
 
