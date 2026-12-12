@@ -158,12 +158,12 @@ demo_params <- RLCS_hyperparameters(
   wildcard_prob = .5,
   rd_trigger = 25,
   mutation_probability = .04,
-  n_epochs = 50,
-  deletion_trigger = 10,
+  n_epochs = 30,
+  deletion_trigger = 5,
   deletion_threshold = 0.99,
   max_pop_size = 1000
-  , keep_min_experience = TRUE
-  , ucs_deletion = TRUE
+  # , keep_min_experience = TRUE
+  # , ucs_deletion = TRUE
   )
 
 demo_env4 <- rlcs_mux11()
