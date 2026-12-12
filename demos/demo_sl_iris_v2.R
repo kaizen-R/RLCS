@@ -69,7 +69,7 @@ iris_hyperparameters <- RLCS_hyperparameters(
   deletion_trigger = 20, ## Number of epochs in between subsumption & deletion
   deletion_threshold = 0.95,
   max_pop_size = 600,
-  max_encoding_bits = 3 ## Values in {1..6}, to encode as an upper limit, per variable
+  max_encoding_bits = 4 ## Values in {1..6}, to encode as an upper limit, per variable
   , keep_min_experience = TRUE
   , ucs_deletion = TRUE
   , cs_subsumption = TRUE

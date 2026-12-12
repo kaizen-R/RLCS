@@ -158,8 +158,8 @@ demo_params <- RLCS_hyperparameters(
   wildcard_prob = .5,
   rd_trigger = 25,
   mutation_probability = .04,
-  n_epochs = 20,
-  deletion_trigger = 4,
+  n_epochs = 50,
+  deletion_trigger = 10,
   deletion_threshold = 0.99,
   max_pop_size = 1000
   , keep_min_experience = TRUE
